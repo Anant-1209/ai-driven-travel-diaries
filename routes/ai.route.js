@@ -16,7 +16,10 @@ import {
   contentSchema,
   transitSchema,
   discoverSchema,
+  reelSchema,
 } from '../validations/ai.validation.js';
+import { asyncHandler as handle } from '../utils/asyncHandler.js';
+import { planFromReelService } from '../services/reel.service.js';
 
 const router = express.Router();
 
@@ -29,5 +32,10 @@ router.post('/tags', verifyToken, validate(contentSchema), autoTagPost);
 router.post('/chat', validate(chatSchema), chatWithAssistant);
 router.post('/transit', validate(transitSchema), getTransitGuide);
 router.post('/discover', verifyToken, discoverLimiter, validate(discoverSchema), discoverPlace);
+router.post(
+  '/reel',
+  validate(reelSchema),
+  handle(async (req, res) => res.json(await planFromReelService(req.body)))
+);
 
 export default router;

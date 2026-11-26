@@ -34,6 +34,7 @@
 > **Be honest when pitching.** Nobody can promise that "no such application exists": there are many trip planners. Our defensible claim is narrower and stronger: *"We didn't find any product in India that combines AI planning with verified, dated, traveler-reported facts, fair prices and direct local contacts."* Re-check this claim with fresh market research before every investor meeting.
 
 ### Live demo script (all built and tested)
+0. **Plan this reel:** paste a viral Kashmir reel caption. We find Pahalgam, Betaab Valley, Gulmarg and Doodhpathri, show "2 areas, about 100 km apart: plan a night in each", flag Doodhpathri as not verified yet, and build the trip in one tap.
 1. **Smart planner:** "Gulmarg, 3 days, Family with elders, relaxed, July, from Pune". The plan respects the elders' pace, and the **Verified before you go** panel warns that July is outside the best season, shows live alerts and lists fair prices. Every item is labelled as coming from travelers, not the AI.
 2. **Live travel alerts** on the destination page: "Tangmarg road closed after 4pm". Other travelers tap *Still true* or *Not anymore*. Road alerts expire in 7 days unless re-confirmed, and disputed alerts disappear.
 3. **Fair-price guide:** after a trip, travelers enter what they paid (pony, shikara, cab, stay…). Once 3+ have reported, the page shows "Pony ride ₹800–₹1,200, based on 3 travelers, latest 2 days ago".

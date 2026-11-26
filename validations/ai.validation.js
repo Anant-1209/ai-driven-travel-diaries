@@ -14,7 +14,17 @@ export const planSchema = z.object({
     ...travelerProfile,
     interests: z.array(z.enum(INTERESTS)).max(INTERESTS.length).optional(),
     origin: z.string().trim().max(80).optional(),
+    mustSee: z.array(z.string().trim().min(2).max(80)).max(12).optional(),
   }),
+});
+
+export const reelSchema = z.object({
+  body: z
+    .object({
+      url: z.string().trim().url('Enter a valid link').max(500).optional(),
+      text: z.string().trim().max(3000, 'Caption is too long').optional(),
+    })
+    .refine((b) => b.url || (b.text && b.text.length >= 3), 'Paste the reel link or its caption'),
 });
 
 export const chatSchema = z.object({

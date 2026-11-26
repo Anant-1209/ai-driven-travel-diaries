@@ -1,7 +1,7 @@
 import { Button, TextInput, Select, Spinner, Alert } from 'flowbite-react';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { whatsappUrl } from '../utils/share';
 import { TRAVELER_OPTIONS, PACE_OPTIONS, INTERESTS, formatINR } from '../utils/travelData';
@@ -19,6 +19,7 @@ const INITIAL_FORM = {
   interests: [],
   startDate: '',
   origin: '',
+  mustSee: [],
 };
 
 // Empty optional fields are left out so the API only sees real answers.
@@ -31,6 +32,7 @@ const planRequest = (form) => ({
   ...(form.interests.length && { interests: form.interests }),
   ...(form.startDate && { startDate: form.startDate }),
   ...(form.origin.trim() && { origin: form.origin.trim() }),
+  ...(form.mustSee.length && { mustSee: form.mustSee }),
 });
 
 function PlanFacts({ facts, destination }) {
@@ -110,7 +112,8 @@ function PlanFacts({ facts, destination }) {
 export default function AIPlanner() {
   const { currentUser } = useSelector((state) => state.user);
   const navigate = useNavigate();
-  const [formData, setFormData] = useState(INITIAL_FORM);
+  const location = useLocation();
+  const [formData, setFormData] = useState(() => ({ ...INITIAL_FORM, ...location.state?.prefill }));
   const [loading, setLoading] = useState(false);
   const [itinerary, setItinerary] = useState(null);
   const [facts, setFacts] = useState(null);
@@ -194,6 +197,31 @@ export default function AIPlanner() {
   return (
     <div className='p-3 max-w-4xl mx-auto min-h-screen'>
       <h1 className='text-center text-4xl my-7 font-semibold text-teal-600'>✨ AI Travel Planner</h1>
+      <p className='text-center -mt-4 mb-6 text-sm'>
+        <Link to='/plan-reel' className='text-purple-600 font-semibold hover:underline'>
+          🎬 Saw a travel reel you loved? Plan that trip →
+        </Link>
+      </p>
+      {formData.mustSee.length > 0 && (
+        <div className='mb-4 p-3 rounded-xl bg-purple-50 dark:bg-purple-950/30 text-sm'>
+          <p className='font-semibold mb-2'>From your reel (the plan will include these if realistic):</p>
+          <div className='flex flex-wrap gap-2'>
+            {formData.mustSee.map((name) => (
+              <span key={name} className='flex items-center gap-1 px-3 py-1 rounded-full bg-white dark:bg-slate-800'>
+                {name}
+                <button
+                  type='button'
+                  aria-label={`Remove ${name}`}
+                  onClick={() => setFormData({ ...formData, mustSee: formData.mustSee.filter((n) => n !== name) })}
+                  className='text-slate-400 hover:text-red-500'
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       <form className='flex flex-col gap-4' onSubmit={handleSubmit}>
         <TextInput
           type='text'

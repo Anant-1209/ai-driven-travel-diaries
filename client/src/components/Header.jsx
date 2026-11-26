@@ -99,6 +99,7 @@ export default function Header() {
     { name: 'Stories', path: '/search' },
     { name: 'Community', path: '/community' },
     { name: 'AI Planner', path: '/ai-planner', icon: '✨' },
+    { name: 'Plan a Reel', path: '/plan-reel', icon: '🎬' },
     { name: 'About', path: '/about' },
   ];
 
