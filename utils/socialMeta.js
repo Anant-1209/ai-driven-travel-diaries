@@ -30,7 +30,9 @@ export const renderWithMeta = (html, meta) => {
     .map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`)
     .join('');
   // Function replacers: user text containing `$&` or `$'` must not be read as replacement patterns.
+  // Site-wide og: defaults are removed first; crawlers use the first tag they find.
   return html
+    .replace(/<meta property="og:(title|description|type|url|image)"[^>]*>\s*/g, '')
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(meta.title)}</title>`)
     .replace('</head>', () => `${tags}<meta name="twitter:card" content="summary_large_image"></head>`);
 };

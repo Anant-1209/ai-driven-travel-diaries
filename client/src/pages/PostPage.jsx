@@ -283,7 +283,7 @@ export default function PostPage() {
                   size='xs' 
                   color='blue' 
                   outline
-                  onClick={() => window.open(`https://twitter.com/intent/tweet?text=Check out this travel diary: ${post.title}&url=${window.location.href}`, '_blank')}
+                  onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out this travel diary: ${post.title}`)}&url=${encodeURIComponent(window.location.href)}`, '_blank', 'noopener')}
                 >
                   Twitter
                 </Button>

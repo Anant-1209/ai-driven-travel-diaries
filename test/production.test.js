@@ -229,6 +229,13 @@ test('link previews are not broken by $ characters in titles', async () => {
   assert.equal(out.split('</head>').length, 2);
   assert.equal(out.split('BODY').length, 2);
   assert.match(out, /<title>Goa \$&#39; \$&amp; \$` trip<\/title>/);
+
+  const withDefaults = renderWithMeta(
+    '<html><head><meta property="og:title" content="Site default" /><title>App</title></head></html>',
+    { title: 'My trip', description: 'd' }
+  );
+  assert.equal(withDefaults.match(/og:title/g).length, 1);
+  assert.doesNotMatch(withDefaults, /Site default/);
 });
 
 test('a malformed socket event does not crash the server', async () => {
