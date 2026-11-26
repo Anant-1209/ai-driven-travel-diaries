@@ -17,6 +17,7 @@ import tripRoutes from './routes/trip.route.js';
 import storyRoutes from './routes/story.route.js';
 import partnerRoutes from './routes/partner.route.js';
 import newsletterRoutes from './routes/newsletter.route.js';
+import advisoryRoutes from './routes/advisory.route.js';
 import { apiLimiter } from './middlewares/rateLimiter.js';
 import { globalErrorMiddleware } from './middlewares/error.middleware.js';
 import { errorHandler } from './utils/error.js';
@@ -87,6 +88,7 @@ export const createApp = () => {
   app.use('/api/story', storyRoutes);
   app.use('/api/partner', partnerRoutes);
   app.use('/api/newsletter', newsletterRoutes);
+  app.use('/api/advisory', advisoryRoutes);
   app.use('/api', (req, res, next) => next(errorHandler(404, 'API route not found')));
 
   app.use('/uploads', serveUploads());

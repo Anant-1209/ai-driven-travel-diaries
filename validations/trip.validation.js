@@ -1,7 +1,14 @@
 import { z } from 'zod';
+import { PRICE_ITEMS, TRAVELER_TYPES, PACES } from '../models/trip.model.js';
 
 export const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
 const shareId = z.string().regex(/^[A-Za-z0-9_-]{6,20}$/, 'Invalid trip link');
+
+export const travelerProfile = {
+  travelers: z.enum(TRAVELER_TYPES).optional(),
+  pace: z.enum(PACES).optional(),
+  startDate: z.iso.date().optional(),
+};
 
 export const createTripSchema = z.object({
   body: z.object({
@@ -10,6 +17,7 @@ export const createTripSchema = z.object({
     days: z.coerce.number().int().min(1).max(14),
     budget: z.enum(['Budget', 'Moderate', 'Luxury']),
     itinerary: z.string().min(1, 'Itinerary is required').max(30000),
+    ...travelerProfile,
   }),
 });
 
@@ -39,6 +47,16 @@ export const feedbackSchema = z.object({
     transportEasy: z.boolean().optional(),
     dailySpendINR: z.number().int().min(0).max(200000).optional(),
     tip: z.string().trim().max(280).optional(),
+    prices: z
+      .array(
+        z.object({
+          item: z.enum(Object.keys(PRICE_ITEMS)),
+          amountINR: z.number().int().min(1).max(500000),
+        })
+      )
+      .max(Object.keys(PRICE_ITEMS).length)
+      .refine((list) => new Set(list.map((p) => p.item)).size === list.length, 'Report each price only once')
+      .optional(),
   }),
 });
 

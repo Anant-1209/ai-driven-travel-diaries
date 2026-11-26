@@ -296,24 +296,79 @@ const cachedGenerate = async (cacheKey, prompt, ttlSeconds) => {
 };
 
 // ===== SERVICES =====
-export const generateItineraryService = async (destination, days, budget) => {
-  const prompt = `Create a realistic, easy-to-follow travel itinerary for ${destination} for ${days} days with a ${budget} budget. 
-  
-  AUDIENCE & TONE:
-  - Write in simple, clear, conversational English for travelers and families looking for a relaxing, well-paced vacation.
-  - DO NOT use words like "middle class", "middle-class", or socio-economic labels. Treat all travelers with warmth and respect.
-  - Avoid overly complex words or rush schedules. Give enough time to rest, enjoy scenic spots, and eat local meals.
-  - Provide realistic costs in Indian Rupees (₹) for hotels/homestays, trains/buses/cabs, and meals.
-  
-  FORMAT IN BEAUTIFUL MARKDOWN:
-  - ### Day X: [Catchy Theme]
-  - Morning, Afternoon, Evening breakdown
-  - 🚗 Easiest travel method (auto, shared cab, train, walking)
-  - 🍽️ Local food spots (clean, welcoming restaurants or famous street stalls)
-  - 💰 End summary: Realistic budget breakdown table in INR (Stay, Food, Local Travel, Tickets, Total)`;
+const TRAVELER_GUIDANCE = {
+  solo: 'A solo traveler: prefer shared transport and safe, well-reviewed areas; mention where to meet other travelers; avoid isolated spots after dark.',
+  couple: 'A couple: scenic, unhurried moments, good sunset/sunrise spots, cosy stays.',
+  friends: 'A group of friends: some adventure and activities, ways to split costs (shared cab, dorm/homestay), lively evenings where appropriate.',
+  family_kids: 'A family with young children: short drives (max ~2.5 hours at a stretch), kid-friendly stops, rest time after lunch, early dinners, toilets and clean food on the way.',
+  family_elders: 'A family travelling with elderly parents: at most 3 stops a day, no steep or long walks (offer pony/vehicle/lift options), rest after lunch, avoid very early starts, note where medical help is available.',
+};
 
-  const key = `plan_${destination.trim().toLowerCase()}_${days}_${budget}`;
-  return cachedGenerate(key, prompt, 6 * 3600);
+const PACE_GUIDANCE = {
+  relaxed: 'Relaxed pace: 2-3 stops per day with free time.',
+  balanced: 'Balanced pace: 3-4 stops per day.',
+  packed: 'Packed pace: up to 5-6 stops per day for travelers who want to see a lot.',
+};
+
+const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+
+// Turns database facts into prompt lines the AI must respect; nothing here comes from the AI.
+const factsForPrompt = (facts) => {
+  if (!facts?.place) return 'No verified data for this destination in our database yet.';
+  const { place, season, advisories, insights } = facts;
+  const lines = [`Destination guide in our database: "${place.title}".`];
+  if (place.bestSeason) lines.push(`Best season: ${place.bestSeason}.`);
+  if (season) {
+    lines.push(
+      season.inSeason
+        ? `The traveler goes in ${season.travelMonth}, which is within the best season.`
+        : `The traveler goes in ${season.travelMonth}, which is OUTSIDE the best season - plan around weather and closures and say so clearly.`
+    );
+  }
+  if (place.permits) lines.push(`Permits: ${place.permits}`);
+  if (place.stops?.length) lines.push(`Our mapped route stops (use these, in a sensible order): ${place.stops.map((s) => s.name).join('; ')}.`);
+  if (place.nearestHubs?.airport) lines.push(`Nearest airport: ${place.nearestHubs.airport}. Railway: ${place.nearestHubs.railway}.`);
+  for (const a of advisories || []) {
+    lines.push(`LIVE TRAVELER ALERT (${a.category}): ${a.message}`);
+  }
+  if (insights) {
+    if (insights.medianDailySpendINR) lines.push(`Travelers report a typical spend of ${inr(insights.medianDailySpendINR)} per person per day.`);
+    for (const p of insights.fairPrices || []) {
+      lines.push(`Fair price reported by ${p.reports} travelers - ${p.label}: ${inr(p.low)}-${inr(p.high)}.`);
+    }
+  }
+  return lines.join('\n');
+};
+
+export const generateItineraryService = async (request, facts) => {
+  const { destination, days, budget, travelers, pace, interests = [], origin } = request;
+  const prompt = `Create a realistic, easy-to-follow travel itinerary for ${destination} for ${days} days with a ${budget} budget.
+
+  WHO IS TRAVELLING:
+  - ${TRAVELER_GUIDANCE[travelers] || 'General travelers looking for a relaxing, well-paced trip.'}
+  - ${PACE_GUIDANCE[pace] || PACE_GUIDANCE.balanced}
+  ${interests.length ? `- Interests: ${interests.join(', ')}.` : ''}
+  ${origin ? `- Travelling from ${origin}: on Day 1 say how people usually reach the destination from there (no train numbers or timings; tell them to check IRCTC/airlines).` : ''}
+
+  VERIFIED FACTS (from our database and recent traveler reports - these override your own knowledge):
+  ${factsForPrompt(facts)}
+
+  HONESTY RULES:
+  - Use the verified facts above. Where you add anything else (opening hours, exact prices, train numbers), mark it "(verify locally)".
+  - If a live traveler alert affects a day, plan around it and mention it on that day.
+  - Prices: if a fair price is listed above, use that range; otherwise give a rough range and mark it "(estimate)".
+
+  AUDIENCE & TONE:
+  - Simple, clear, conversational English. Treat all travelers with warmth and respect; never use socio-economic labels like "middle class".
+
+  FORMAT IN MARKDOWN:
+  - ### Day X: [Theme]
+  - Morning, Afternoon, Evening
+  - 🚗 Easiest way to get around
+  - 🍽️ Where to eat
+  - 💰 End with a budget table in INR (Stay, Food, Local Travel, Tickets, Total per person)`;
+
+  return cachedGenerate(hashKey('plan', prompt), prompt, 6 * 3600);
 };
 
 export const summarizeBlogService = async (content) => {

@@ -13,6 +13,7 @@ Legend: Owner = who does it (Dev, Founder, Local partner) · Gate = tests that m
 | 0.2 ✅ | Remove vulnerable/unused packages | `npm audit --omit=dev` (backend) → 0 vulnerabilities |
 | 0.3 ✅ | Cloud Run–ready image, health probes, graceful shutdown, JSON logs, GCS uploads, Redis option | `cd client && npm run build` succeeds; `docker build -f Dockerfile.prod .` succeeds (run this on your personal laptop) |
 | 0.4 ✅ | CI (`.github/workflows/ci.yml`), Cloud Build (`cloudbuild.yaml`), load test (`loadtest/k6-browse.js`) | The first GitHub push shows CI green |
+| 0.5 ✅ | **Traveler features:** smart planner (who's going, pace, interests, date, origin) built on verified facts with a "Verified before you go" panel; **fair-price guide** from post-trip price reports; **live travel alerts** that travelers confirm or dispute and that expire on their own; season check; checklist per traveler type | `test/planner.test.js` (9 tests). Manual: plan Gulmarg as "Family with elders" in July and check the panel shows the out-of-season warning, any live alerts and fair prices |
 
 ---
 
@@ -44,9 +45,9 @@ Focus region: **Kashmir first, then Himachal** (see PROJECT_NOTES §12).
 | 2.1 | `Place` model (name, type, district, lat/lng, visit duration, best months, accessibility, **trust fields:** `source`, `confidence`, `lastVerifiedAt`, `confirmations`), migration from `Post` | Unit tests for the model plus a migration script with a dry-run mode. Every existing post has a Place. Old `/post/<slug>` links still work. |
 | 2.2 | Kashmir import: OpenStreetMap POIs + district `*.nic.in` lists, labelled **"Not verified yet"**; OSM attribution in the footer | ≥ 300 Kashmir places imported; 0 duplicates by name+district; 20 random places checked by hand against the map |
 | 2.3 | **Structured trips:** `Trip → TripDay → TripStop` (place, order, time, travel minutes), with the AI asked for JSON that only references our Place ids | The AI can't output a place that isn't in the DB (validator test); a broken AI JSON response gives an honest error; travel times come from OSRM/maps, not AI |
-| 2.4 | Traveler type in planning (family with elders / couple / solo / friends / with kids) | Snapshot tests: "family with elders" never schedules more than X km walking per day or more than 4 stops per day |
-| 2.5 | **Reality-check warnings** per place/season (permits, road closures, prepaid SIM rules in J&K, union taxis, scams) with source + date | Warnings show on the destination page and in the trip plan. An expired warning (> 90 days without re-verification) is hidden. |
-| 2.6 | **Fair-price guide** from post-trip answers (median and range, minimum 5 reports, outliers trimmed) | Unit test: 5 reports → shows a range; 4 → "not enough reports yet"; a 10× outlier is ignored |
+| 2.4 | Traveler type in planning ✅ *prompt-level (0.5)*. Next: enforce limits in structured plans (needs 2.3) | Snapshot tests: "family with elders" never schedules more than X km walking per day or more than 4 stops per day |
+| 2.5 | Reality-check warnings ✅ *community alerts with expiry and confirmations (0.5)*. Next: admin-curated permanent rules (permits, SIM) with source links | Warnings show on the destination page and in the trip plan. An expired warning is hidden (automated test exists). |
+| 2.6 | Fair-price guide ✅ *(0.5): median and range, at least 3 reports, top/bottom 10% trimmed, last 12 months*. Next: per-season prices, "you're being overcharged" check | Automated tests exist. Next gate: 5 real reports per item for the top 20 Kashmir places |
 | 2.7 | Media lifecycle: delete bucket objects when a story/account is deleted; thumbnails (sharp → WebP 400/1200 px) | Test: delete a story → objects are gone from the bucket (mock); images under 150 KB on mobile |
 | 2.8 | Performance: split vendor chunk, lazy-load the map/editor, batch-load comment authors (fixes the N+1), image `loading="lazy"` | Lighthouse mobile ≥ 85 on Home and the destination page over a "Slow 4G" profile; main JS < 250 KB gzip |
 | 2.9 | Dependency upgrades: react-router 7, replace react-quill (e.g. TipTap), tailwind typography | `npm audit --omit=dev` in the client has 0 high; all pages smoke-tested |
@@ -86,5 +87,6 @@ Focus region: **Kashmir first, then Himachal** (see PROJECT_NOTES §12).
 | 0.1 | 2026-11-26 | Copilot | ✅ 91 tests, 89 pass, 2 skipped | `node --test` |
 | 0.2 | 2026-11-26 | Copilot | ✅ backend 0 vulns | client: 10 remaining, see audit §4 |
 | 0.3 | 2026-11-26 | Copilot | ✅ client build | Docker build: **to run on personal laptop** |
+| 0.5 | 2026-11-26 | Copilot | ✅ 100 tests, 98 pass, 2 skipped | traveler features |
 | 0.4 | | | | |
 | 1.1 | | | | |

@@ -3,7 +3,9 @@
 Travel Diaries is a professional, AI-powered travel platform inspired by modern editorial standards (like Lonely Planet). It helps explorers discover destinations, generate intelligent itineraries, and share authentic travel stories.
 
 ## 🚀 Features
-- **✨ AI Trip Planner**: Generate detailed Markdown itineraries using a multi-provider fallback (Gemini, Grok, Groq).
+- **✨ Smart AI Trip Planner**: tell it who's going (family with elders, kids, couple, friends, solo), your pace, interests, date and starting city. Plans are built on our verified destination data, and a **"Verified before you go"** panel shows the season check, live alerts and fair prices, sourced from travelers and not the AI.
+- **🚧 Live travel alerts**: travelers post road closures, permit rules, scams and mobile-signal issues; others confirm or dispute them, and alerts expire automatically unless re-confirmed.
+- **💰 Fair-price guide**: what travelers actually paid (stay, cab, pony, shikara, guide, meals), shown only after 3+ reports, with outliers removed.
 - **🤖 WanderBot**: A specialized travel assistant chatbot.
 - **🗺️ Destinations Mega-Menu**: Regional categorization for Indian destinations.
 - **📰 Editorial Experience**: Premium horizontal scrolls, bento grids, and typography.

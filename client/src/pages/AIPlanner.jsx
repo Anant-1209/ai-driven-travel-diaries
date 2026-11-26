@@ -1,18 +1,119 @@
 import { Button, TextInput, Select, Spinner, Alert } from 'flowbite-react';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { whatsappUrl } from '../utils/share';
+import { TRAVELER_OPTIONS, PACE_OPTIONS, INTERESTS, formatINR } from '../utils/travelData';
+import { AlertItem } from '../components/TravelAlerts';
+import { FairPriceTable } from '../components/TravelerInsights';
 
 const PENDING_PLAN_KEY = 'pendingPlan';
+
+const INITIAL_FORM = {
+  destination: '',
+  days: '3',
+  budget: 'Moderate',
+  travelers: '',
+  pace: 'balanced',
+  interests: [],
+  startDate: '',
+  origin: '',
+};
+
+// Empty optional fields are left out so the API only sees real answers.
+const planRequest = (form) => ({
+  destination: form.destination,
+  days: form.days,
+  budget: form.budget,
+  pace: form.pace,
+  ...(form.travelers && { travelers: form.travelers }),
+  ...(form.interests.length && { interests: form.interests }),
+  ...(form.startDate && { startDate: form.startDate }),
+  ...(form.origin.trim() && { origin: form.origin.trim() }),
+});
+
+function PlanFacts({ facts, destination }) {
+  if (!facts) return null;
+  if (!facts.place) {
+    return (
+      <div className='mt-8 p-5 rounded-2xl border border-dashed border-amber-400 bg-amber-50/50 dark:bg-amber-950/20'>
+        <p className='font-semibold'>We don&apos;t have verified traveler data for {destination} yet.</p>
+        <p className='text-sm text-slate-600 dark:text-slate-400 mt-1'>
+          This plan is AI-only. Double-check opening hours, prices and road status locally. After your trip, your answers
+          will help the next traveler.
+        </p>
+      </div>
+    );
+  }
+
+  const { place, season, advisories, insights } = facts;
+  return (
+    <section className='mt-8 p-5 rounded-2xl border border-teal-200 dark:border-teal-900 bg-teal-50/40 dark:bg-slate-800'>
+      <p className='text-xs uppercase tracking-widest text-teal-600 font-semibold'>Verified before you go</p>
+      <h2 className='text-xl font-bold'>What we know about {place.title.split(':')[0]}</h2>
+      <p className='text-xs text-slate-500 mb-4'>
+        From our destination guide and recent traveler reports, not from the AI.
+      </p>
+
+      <div className='grid sm:grid-cols-2 gap-3'>
+        {season && (
+          <div
+            className={`p-3 rounded-xl text-sm ${season.inSeason ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-red-100 dark:bg-red-900/30'}`}
+          >
+            <p className='font-semibold'>
+              {season.inSeason ? '✅ Good time to go' : '⚠️ Outside the best season'}
+            </p>
+            <p>
+              You travel in {season.travelMonth}; best season is {season.bestSeason}.
+            </p>
+          </div>
+        )}
+        {place.permits && (
+          <div className='p-3 rounded-xl text-sm bg-white dark:bg-slate-900'>
+            <p className='font-semibold'>🪪 Permits</p>
+            <p>{place.permits}</p>
+          </div>
+        )}
+        {insights && (
+          <div className='p-3 rounded-xl text-sm bg-white dark:bg-slate-900'>
+            <p className='font-semibold'>🧳 {insights.reports} travelers reported back</p>
+            <p>
+              Rated ★ {insights.avgRating}/5
+              {insights.medianDailySpendINR ? ` · typical spend ${formatINR(insights.medianDailySpendINR)}/person/day` : ''}
+              {insights.transportEasyPercent !== null ? ` · ${insights.transportEasyPercent}% found getting around easy` : ''}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {advisories.length > 0 && (
+        <div className='mt-5'>
+          <h3 className='font-bold mb-2'>Live alerts from travelers</h3>
+          <ul className='space-y-2'>
+            {advisories.map((alert) => (
+              <AlertItem key={alert._id} alert={alert} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <FairPriceTable prices={insights?.fairPrices} />
+
+      <Link to={`/post/${place.slug}`} className='inline-block mt-4 text-sm font-semibold text-teal-600 hover:underline'>
+        Open the full {place.title.split(':')[0]} guide: map, stays, guides and stories →
+      </Link>
+    </section>
+  );
+}
 
 export default function AIPlanner() {
   const { currentUser } = useSelector((state) => state.user);
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ destination: '', days: '3', budget: 'Moderate' });
+  const [formData, setFormData] = useState(INITIAL_FORM);
   const [loading, setLoading] = useState(false);
   const [itinerary, setItinerary] = useState(null);
+  const [facts, setFacts] = useState(null);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -23,8 +124,9 @@ export default function AIPlanner() {
     sessionStorage.removeItem(PENDING_PLAN_KEY);
     try {
       const plan = JSON.parse(pending);
-      setFormData(plan.formData);
+      setFormData({ ...INITIAL_FORM, ...plan.formData });
       setItinerary(plan.itinerary);
+      setFacts(plan.facts || null);
     } catch {
       // ignore a corrupted saved plan
     }
@@ -32,17 +134,18 @@ export default function AIPlanner() {
 
   const handleSave = async () => {
     if (!currentUser) {
-      sessionStorage.setItem(PENDING_PLAN_KEY, JSON.stringify({ formData, itinerary }));
+      sessionStorage.setItem(PENDING_PLAN_KEY, JSON.stringify({ formData, itinerary, facts }));
       navigate('/sign-in?redirect=/ai-planner');
       return;
     }
     try {
       setSaving(true);
       setError(null);
+      const { destination, days, budget, travelers, pace, startDate } = planRequest(formData);
       const res = await fetch('/api/trip', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, itinerary }),
+        body: JSON.stringify({ destination, days, budget, travelers, pace, startDate, itinerary }),
       });
       const data = await res.json();
       if (res.ok) navigate(`/trip/${data.shareId}`);
@@ -66,11 +169,12 @@ export default function AIPlanner() {
       const res = await fetch('/api/ai/plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(planRequest(formData)),
       });
       const data = await res.json();
       if (res.ok) {
         setItinerary(data.itinerary);
+        setFacts(data.facts || null);
       } else {
         const errorMsg = data.message?.error?.message || data.message || 'Something went wrong.';
         if (errorMsg.includes('high demand')) {
@@ -119,6 +223,87 @@ export default function AIPlanner() {
             <option value='Luxury'>Luxury</option>
           </Select>
         </div>
+
+        <div>
+          <p className='text-sm font-semibold mb-2'>Who&apos;s going?</p>
+          <div className='flex flex-wrap gap-2'>
+            {TRAVELER_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type='button'
+                onClick={() =>
+                  setFormData({ ...formData, travelers: formData.travelers === option.value ? '' : option.value })
+                }
+                className={`px-3 py-2 rounded-xl border text-sm ${
+                  formData.travelers === option.value
+                    ? 'bg-teal-600 text-white border-teal-600'
+                    : 'border-slate-300 dark:border-slate-600'
+                }`}
+              >
+                {option.emoji} {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className='text-sm font-semibold mb-2'>What do you enjoy?</p>
+          <div className='flex flex-wrap gap-2'>
+            {INTERESTS.map((interest) => {
+              const active = formData.interests.includes(interest.value);
+              return (
+                <button
+                  key={interest.value}
+                  type='button'
+                  onClick={() =>
+                    setFormData({
+                      ...formData,
+                      interests: active
+                        ? formData.interests.filter((i) => i !== interest.value)
+                        : [...formData.interests, interest.value],
+                    })
+                  }
+                  className={`px-3 py-1.5 rounded-full border text-xs ${
+                    active ? 'bg-purple-600 text-white border-purple-600' : 'border-slate-300 dark:border-slate-600'
+                  }`}
+                >
+                  {interest.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className='grid sm:grid-cols-3 gap-4'>
+          <label className='text-sm'>
+            <span className='font-semibold'>Pace</span>
+            <Select value={formData.pace} onChange={(e) => setFormData({ ...formData, pace: e.target.value })}>
+              {PACE_OPTIONS.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className='text-sm'>
+            <span className='font-semibold'>Travel date (optional)</span>
+            <TextInput
+              type='date'
+              value={formData.startDate}
+              onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+            />
+          </label>
+          <label className='text-sm'>
+            <span className='font-semibold'>Starting from (optional)</span>
+            <TextInput
+              type='text'
+              maxLength={80}
+              placeholder='e.g. Pune'
+              value={formData.origin}
+              onChange={(e) => setFormData({ ...formData, origin: e.target.value })}
+            />
+          </label>
+        </div>
         <Button type='submit' gradientDuoTone='purpleToPink' disabled={loading}>
           {loading ? <Spinner /> : 'Generate My Itinerary'}
         </Button>
@@ -129,6 +314,8 @@ export default function AIPlanner() {
           {error}
         </Alert>
       )}
+
+      {itinerary && <PlanFacts facts={facts} destination={formData.destination} />}
 
       {itinerary && (
         <div className='mt-8 p-6 bg-slate-50 dark:bg-slate-800 rounded-lg shadow-md'>

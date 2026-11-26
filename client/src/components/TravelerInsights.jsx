@@ -1,7 +1,44 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { formatINR, timeAgo } from '../utils/travelData';
 
-const formatINR = (value) => `₹${value.toLocaleString('en-IN')}`;
+export function FairPriceTable({ prices }) {
+  if (!prices?.length) return null;
+  return (
+    <div className='mt-6'>
+      <h3 className='text-lg font-bold'>Fair prices: what travelers actually paid</h3>
+      <p className='text-xs text-slate-500 mb-2'>
+        From the last 12 months. Shown only when at least 3 travelers reported it; extreme prices are left out.
+      </p>
+      <div className='overflow-x-auto'>
+        <table className='w-full text-sm'>
+          <thead>
+            <tr className='text-left text-slate-500 border-b border-slate-200 dark:border-slate-700'>
+              <th className='py-2 pr-3'>Item</th>
+              <th className='py-2 pr-3'>Fair range</th>
+              <th className='py-2 pr-3'>Typical</th>
+              <th className='py-2'>Based on</th>
+            </tr>
+          </thead>
+          <tbody>
+            {prices.map((p) => (
+              <tr key={p.item} className='border-b border-slate-100 dark:border-slate-800'>
+                <td className='py-2 pr-3'>{p.label}</td>
+                <td className='py-2 pr-3 font-semibold'>
+                  {formatINR(p.low)} - {formatINR(p.high)}
+                </td>
+                <td className='py-2 pr-3'>{formatINR(p.typical)}</td>
+                <td className='py-2 text-xs text-slate-500'>
+                  {p.reports} travelers · latest {timeAgo(p.lastReportedAt)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 
 export default function TravelerInsights({ placeSlug, placeName }) {
   const [insights, setInsights] = useState(null);
@@ -58,6 +95,7 @@ export default function TravelerInsights({ placeSlug, placeName }) {
           </div>
         ))}
       </div>
+      <FairPriceTable prices={insights.fairPrices} />
       {insights.tips.length > 0 && (
         <ul className='mt-6 space-y-3'>
           {insights.tips.map((tip, index) => (

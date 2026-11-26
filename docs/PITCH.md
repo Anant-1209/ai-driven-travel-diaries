@@ -33,6 +33,13 @@
 
 > **Be honest when pitching.** Nobody can promise that "no such application exists": there are many trip planners. Our defensible claim is narrower and stronger: *"We didn't find any product in India that combines AI planning with verified, dated, traveler-reported facts, fair prices and direct local contacts."* Re-check this claim with fresh market research before every investor meeting.
 
+### Live demo script (all built and tested)
+1. **Smart planner:** "Gulmarg, 3 days, Family with elders, relaxed, July, from Pune". The plan respects the elders' pace, and the **Verified before you go** panel warns that July is outside the best season, shows live alerts and lists fair prices. Every item is labelled as coming from travelers, not the AI.
+2. **Live travel alerts** on the destination page: "Tangmarg road closed after 4pm". Other travelers tap *Still true* or *Not anymore*. Road alerts expire in 7 days unless re-confirmed, and disputed alerts disappear.
+3. **Fair-price guide:** after a trip, travelers enter what they paid (pony, shikara, cab, stay…). Once 3+ have reported, the page shows "Pony ride ₹800–₹1,200, based on 3 travelers, latest 2 days ago".
+4. **Share & copy:** WhatsApp preview card; a relative taps "Copy this trip".
+5. **Local partners:** a one-tap WhatsApp enquiry to a verified houseboat or driver.
+
 ### The moat (what's hard to copy)
 1. **Data, not code.** Verified places, prices and warnings for small valleys (Gurez, Bangus, Warwan…) that no big platform covers. Competitors can copy features in a week; they can't copy 10,000 fresh traveler reports.
 2. **Local supply network.** Homestays, drivers and guides verify data in exchange for free leads.
