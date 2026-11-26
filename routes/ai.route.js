@@ -8,7 +8,7 @@ import {
   discoverPlace,
 } from '../controllers/ai.controller.js';
 import { verifyToken } from '../utils/verifyUser.js';
-import { aiLimiter } from '../middlewares/rateLimiter.js';
+import { aiLimiter, discoverLimiter } from '../middlewares/rateLimiter.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   planSchema,
@@ -28,6 +28,6 @@ router.post('/summarize', validate(contentSchema), summarizePost);
 router.post('/tags', verifyToken, validate(contentSchema), autoTagPost);
 router.post('/chat', validate(chatSchema), chatWithAssistant);
 router.post('/transit', validate(transitSchema), getTransitGuide);
-router.post('/discover', verifyToken, validate(discoverSchema), discoverPlace);
+router.post('/discover', verifyToken, discoverLimiter, validate(discoverSchema), discoverPlace);
 
 export default router;

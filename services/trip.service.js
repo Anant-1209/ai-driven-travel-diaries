@@ -27,8 +27,17 @@ const getOwnedTrip = async (tripId, user) => {
   return trip;
 };
 
-export const createTripService = async (userId, data) =>
-  Trip.create({
+const MAX_TRIPS_PER_USER = 200;
+
+const ensureTripQuota = async (userId) => {
+  if ((await Trip.countDocuments({ userId })) >= MAX_TRIPS_PER_USER) {
+    throw errorHandler(400, `You can save up to ${MAX_TRIPS_PER_USER} trips. Delete an old trip to save a new one.`);
+  }
+};
+
+export const createTripService = async (userId, data) => {
+  await ensureTripQuota(userId);
+  return Trip.create({
     userId,
     shareId: newShareId(),
     title: data.title?.trim() || `${data.days} days in ${data.destination.trim()}`,
@@ -38,6 +47,7 @@ export const createTripService = async (userId, data) =>
     itinerary: data.itinerary,
     placeSlug: await findPlaceSlug(data.destination),
   });
+};
 
 export const getMyTripsService = (userId) =>
   Trip.find({ userId }).sort({ updatedAt: -1 }).select('-itinerary').lean();
@@ -83,11 +93,21 @@ const median = (sorted) => {
 };
 
 export const getPlaceInsightsService = async (placeSlug) => {
-  const trips = await Trip.find({ placeSlug, status: 'completed', 'feedback.rating': { $exists: true } })
+  const recent = await Trip.find({ placeSlug, status: 'completed', 'feedback.rating': { $exists: true } })
     .sort({ 'feedback.submittedAt': -1 })
-    .limit(200)
+    .limit(500)
     .populate('userId', 'username')
     .lean();
+  // One vote per traveler (their latest), so nobody can skew a place by saving many trips.
+  const seen = new Set();
+  const trips = recent
+    .filter((t) => {
+      const owner = String(t.userId?._id ?? t.userId);
+      if (seen.has(owner)) return false;
+      seen.add(owner);
+      return true;
+    })
+    .slice(0, 200);
   if (trips.length === 0) return { count: 0 };
 
   const ratings = trips.map((t) => t.feedback.rating);
@@ -126,6 +146,7 @@ export const deleteTripService = async (tripId, user) => {
 export const copyTripService = async (shareId, userId) => {
   const source = await Trip.findOne({ shareId, isPublic: true });
   if (!source) throw errorHandler(404, 'Trip not found');
+  await ensureTripQuota(userId);
   const copy = await Trip.create({
     userId,
     shareId: newShareId(),

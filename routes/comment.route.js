@@ -9,15 +9,21 @@ import {
   likeComment,
 } from '../controllers/comment.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { createCommentSchema, editCommentSchema } from '../validations/comment.validation.js';
+import { writeLimiter } from '../middlewares/rateLimiter.js';
+import {
+  createCommentSchema,
+  editCommentSchema,
+  commentIdSchema,
+  postIdSchema,
+} from '../validations/comment.validation.js';
 
 const router = express.Router();
 
-router.post('/create', verifyToken, validate(createCommentSchema), createComment);
-router.get('/getPostComments/:postId', getPostComments);
-router.put('/likeComment/:commentId', verifyToken, likeComment);
-router.put('/editComment/:commentId', verifyToken, validate(editCommentSchema), editComment);
-router.delete('/deleteComment/:commentId', verifyToken, deleteComment);
+router.post('/create', verifyToken, writeLimiter, validate(createCommentSchema), createComment);
+router.get('/getPostComments/:postId', validate(postIdSchema), getPostComments);
+router.put('/likeComment/:commentId', verifyToken, validate(commentIdSchema), likeComment);
+router.put('/editComment/:commentId', verifyToken, writeLimiter, validate(editCommentSchema), editComment);
+router.delete('/deleteComment/:commentId', verifyToken, validate(commentIdSchema), deleteComment);
 router.get('/getcomments', verifyToken, getcomments);
 
 export default router;

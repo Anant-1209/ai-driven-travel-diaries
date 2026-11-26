@@ -2,28 +2,37 @@ import mongoose from 'mongoose';
 import User from '../models/user.model.js';
 import Trip from '../models/trip.model.js';
 import Story from '../models/story.model.js';
+import Post from '../models/post.model.js';
+import Comment from '../models/comment.model.js';
+import Message from '../models/message.model.js';
+import Conversation from '../models/conversation.model.js';
 import bcryptjs from 'bcryptjs';
 import { errorHandler } from '../utils/error.js';
 
-export const updateUserService = async (userId, updateData) => {
-  if (updateData.password) {
-    updateData.password = bcryptjs.hashSync(updateData.password, 10);
-  }
-  
-  const updatedUser = await User.findByIdAndUpdate(
-    userId,
-    {
-      $set: {
-        username: updateData.username,
-        email: updateData.email,
-        profilePicture: updateData.profilePicture,
-        password: updateData.password,
-      },
-    },
-    { new: true }
-  );
-  const { password, ...rest } = updatedUser._doc;
+const PRIVATE_FIELDS = '-password -passwordChangedAt';
+
+const withoutSecrets = (user) => {
+  const { password, passwordChangedAt, ...rest } = user._doc;
   return rest;
+};
+
+export const updateUserService = async (userId, updateData) => {
+  const changes = {};
+  if (updateData.username !== undefined) changes.username = updateData.username;
+  if (updateData.profilePicture !== undefined) changes.profilePicture = updateData.profilePicture;
+  if (updateData.email !== undefined) {
+    changes.email = updateData.email.toLowerCase();
+    changes.emailVerified = false;
+  }
+  if (updateData.password) {
+    changes.password = await bcryptjs.hash(updateData.password, 10);
+    // Signs out every other device; the caller re-issues a cookie for this one.
+    changes.passwordChangedAt = new Date();
+  }
+
+  const updatedUser = await User.findByIdAndUpdate(userId, { $set: changes }, { new: true, runValidators: true });
+  if (!updatedUser) throw errorHandler(404, 'User not found');
+  return withoutSecrets(updatedUser);
 };
 
 export const deleteUserService = async (userId) => {
@@ -33,8 +42,14 @@ export const deleteUserService = async (userId) => {
     throw errorHandler(400, 'The last admin cannot be deleted. Make someone else admin first.');
   }
   await user.deleteOne();
-  await Trip.deleteMany({ userId: user._id });
-  await Story.deleteMany({ userId: user._id });
+  // Remove the person's own content and private data; destination guides they authored stay.
+  await Promise.all([
+    Trip.deleteMany({ userId: user._id }),
+    Story.deleteMany({ userId: user._id }),
+    Comment.deleteMany({ userId: String(user._id) }),
+    Message.deleteMany({ $or: [{ senderId: user._id }, { receiverId: user._id }] }),
+    Conversation.deleteMany({ participants: user._id }),
+  ]);
   return 'User has been deleted';
 };
 
@@ -44,38 +59,29 @@ export const setAdminService = async (actingUserId, targetUserId, isAdmin) => {
   }
   const user = await User.findByIdAndUpdate(targetUserId, { $set: { isAdmin } }, { new: true });
   if (!user) throw errorHandler(404, 'User not found');
-  const { password, ...rest } = user._doc;
-  return rest;
+  return withoutSecrets(user);
 };
 
 export const getUsersService = async (query) => {
-  const startIndex = parseInt(query.startIndex) || 0;
-  const limit = parseInt(query.limit) || 9;
+  const startIndex = Math.max(parseInt(query.startIndex) || 0, 0);
+  const limit = Math.min(Math.max(parseInt(query.limit) || 9, 1), 50);
   const sortDirection = query.sort === 'asc' ? 1 : -1;
 
-  const users = await User.find()
-    .sort({ createdAt: sortDirection })
-    .skip(startIndex)
-    .limit(limit);
-
-  const usersWithoutPassword = users.map((user) => {
-    const { password, ...rest } = user._doc;
-    return rest;
-  });
-
-  const totalUsers = await User.countDocuments();
   const now = new Date();
   const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
-  const lastMonthUsers = await User.countDocuments({ createdAt: { $gte: oneMonthAgo } });
+  const [users, totalUsers, lastMonthUsers] = await Promise.all([
+    User.find().sort({ createdAt: sortDirection }).skip(startIndex).limit(limit).select(PRIVATE_FIELDS).lean(),
+    User.countDocuments(),
+    User.countDocuments({ createdAt: { $gte: oneMonthAgo } }),
+  ]);
 
-  return { users: usersWithoutPassword, totalUsers, lastMonthUsers };
+  return { users, totalUsers, lastMonthUsers };
 };
 
 export const getUserService = async (userId) => {
   const user = await User.findById(userId);
   if (!user) throw errorHandler(404, 'User not found');
-  const { password, ...rest } = user._doc;
-  return rest;
+  return withoutSecrets(user);
 };
 
 export const getPublicProfileService = async (userId) => {
@@ -86,22 +92,24 @@ export const getPublicProfileService = async (userId) => {
 };
 
 export const savePostService = async (userId, postId) => {
-  const user = await User.findById(userId);
+  if (!mongoose.isValidObjectId(postId)) throw errorHandler(404, 'Post not found');
+  const user = await User.findById(userId).select('savedPosts');
   if (!user) throw errorHandler(404, 'User not found');
-  
-  const isSaved = user.savedPosts.includes(postId);
-  if (isSaved) {
-    user.savedPosts = user.savedPosts.filter((id) => id.toString() !== postId);
-  } else {
-    user.savedPosts.push(postId);
-  }
-  
-  await user.save();
-  return { message: isSaved ? 'Post unsaved' : 'Post saved', savedPosts: user.savedPosts };
+
+  const isSaved = user.savedPosts.some((id) => String(id) === postId);
+  if (!isSaved && !(await Post.exists({ _id: postId }))) throw errorHandler(404, 'Post not found');
+
+  const updated = await User.findByIdAndUpdate(
+    userId,
+    isSaved ? { $pull: { savedPosts: postId } } : { $addToSet: { savedPosts: postId } },
+    { new: true }
+  ).select('savedPosts');
+  return { message: isSaved ? 'Post unsaved' : 'Post saved', savedPosts: updated.savedPosts };
 };
 
 export const getSavedPostsService = async (userId) => {
   const user = await User.findById(userId).populate('savedPosts');
   if (!user) throw errorHandler(404, 'User not found');
-  return user.savedPosts;
+  // Posts deleted after being saved come back as null.
+  return user.savedPosts.filter(Boolean);
 };

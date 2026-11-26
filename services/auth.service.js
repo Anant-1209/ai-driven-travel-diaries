@@ -8,10 +8,18 @@ import { errorHandler } from '../utils/error.js';
 
 export const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
-const signToken = (user) =>
+export const signToken = (user) =>
   jwt.sign({ id: user._id, isAdmin: user.isAdmin }, process.env.JWT_SECRET, {
     expiresIn: TOKEN_TTL_SECONDS,
   });
+
+// Compared against when the email does not exist, so response time doesn't reveal registered emails.
+const DUMMY_HASH = bcryptjs.hashSync('not-a-real-password', 10);
+
+const withoutSecrets = (user) => {
+  const { password, passwordChangedAt, ...rest } = user._doc;
+  return rest;
+};
 
 // Verifying ID tokens only needs the project ID, no service account.
 const firebaseAuth = () => {
@@ -36,7 +44,7 @@ export const signupService = async (userData) => {
     throw errorHandler(400, 'This username is already taken. Please choose another username.');
   }
 
-  const hashedPassword = bcryptjs.hashSync(password, 10);
+  const hashedPassword = await bcryptjs.hash(password, 10);
   const newUser = new User({
     username: username.toLowerCase(),
     email: email.toLowerCase(),
@@ -49,12 +57,10 @@ export const signupService = async (userData) => {
 export const signinService = async (credentials) => {
   const { email, password } = credentials;
   const validUser = await User.findOne({ email: email.toLowerCase() });
-  const validPassword = validUser && bcryptjs.compareSync(password, validUser.password);
-  if (!validPassword) throw errorHandler(401, 'Invalid email or password');
+  const validPassword = await bcryptjs.compare(password, validUser?.password || DUMMY_HASH);
+  if (!validUser || !validPassword) throw errorHandler(401, 'Invalid email or password');
 
-  const token = signToken(validUser);
-  const { password: pass, ...rest } = validUser._doc;
-  return { token, user: rest };
+  return { token: signToken(validUser), user: withoutSecrets(validUser) };
 };
 
 export const googleAuthService = async ({ idToken }) => {
@@ -75,13 +81,19 @@ export const googleAuthService = async ({ idToken }) => {
     user = new User({
       username: `${baseName.slice(0, 20)}${crypto.randomInt(1000, 10000)}`,
       email,
-      password: bcryptjs.hashSync(crypto.randomBytes(32).toString('hex'), 10),
+      emailVerified: true,
+      password: await bcryptjs.hash(crypto.randomBytes(32).toString('hex'), 10),
       ...(decoded.picture && { profilePicture: decoded.picture }),
     });
     await user.save();
+  } else if (!user.emailVerified) {
+    // Someone may have registered this email before its real owner (pre-account takeover).
+    // The owner just proved control via Google, so revoke the unverified password and old sessions.
+    user.password = await bcryptjs.hash(crypto.randomBytes(32).toString('hex'), 10);
+    user.emailVerified = true;
+    user.passwordChangedAt = new Date();
+    await user.save();
   }
 
-  const token = signToken(user);
-  const { password, ...rest } = user._doc;
-  return { token, user: rest };
+  return { token: signToken(user), user: withoutSecrets(user) };
 };

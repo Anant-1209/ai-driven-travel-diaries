@@ -9,20 +9,23 @@ export const signupSchema = z.object({
       .regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores')
       .refine((s) => !s.includes(' '), 'Username cannot contain spaces')
       .refine((s) => s === s.toLowerCase(), 'Username must be lowercase'),
-    email: z.string().email('Invalid email address'),
-    password: z.string().min(5, 'Password must be at least 5 characters'),
+    email: z.string().trim().email('Invalid email address').max(254),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .max(72, 'Password must be at most 72 characters'),
   }),
 });
 
 export const googleAuthSchema = z.object({
   body: z.object({
-    idToken: z.string().min(1, 'Google credential is required'),
+    idToken: z.string().min(1, 'Google credential is required').max(4096),
   }),
 });
 
 export const signinSchema = z.object({
   body: z.object({
-    email: z.string().email('Invalid email address'),
-    password: z.string().min(1, 'Password is required'),
+    email: z.string().trim().email('Invalid email address').max(254),
+    password: z.string().min(1, 'Password is required').max(200),
   }),
 });
