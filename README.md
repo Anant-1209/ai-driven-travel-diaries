@@ -12,8 +12,31 @@ Travel Diaries is a professional, AI-powered travel platform inspired by modern 
 ## 🛠️ Tech Stack
 - **Frontend**: React, Tailwind CSS, Flowbite, Redux Toolkit.
 - **Backend**: Node.js, Express, MongoDB, Socket.io.
-- **AI Integration**: Google Gemini, xAI (Grok), Groq (Llama 3.3).
-- **Deployment Ready**: Fully Dockerized with `docker-compose`.
+- **AI Integration**: Google Gemini, xAI (Grok), Groq.
+- **Deployment**: one Docker image on Google Cloud Run (web app + API + live updates), media in Cloud Storage.
+
+## ▶️ Run locally
+Requires **Node 20 or 22** (Node 25+ breaks the Google/JWT libraries) and a MongoDB connection string.
+```bash
+cp .env.example .env            # set MONGO_URI, JWT_SECRET, FIREBASE_PROJECT_ID, an AI key
+npm install && npm run seed     # sample destinations (optional)
+npm run dev                     # API on http://localhost:3000
+cd client && npm install && npm run dev   # web app on http://localhost:5173
+```
+Or with Docker: `docker compose up --build`.
+
+## ✅ Tests
+```bash
+npm test                         # backend: in-memory MongoDB, AI simulated, no network calls
+cd client && npm run build       # client compiles
+```
+
+## 📚 Docs
+- [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md): security & production audit, what was fixed, what's open
+- [docs/DEPLOY_GCP.md](docs/DEPLOY_GCP.md): step-by-step Google Cloud deployment, costs, traffic control, release checklist
+- [docs/ROADMAP.md](docs/ROADMAP.md): phased roadmap with gate tests for every step
+- [docs/PITCH.md](docs/PITCH.md): positioning, differentiation, growth loops, pitch deck outline
+- [docs/PROJECT_NOTES.md](docs/PROJECT_NOTES.md): product vision and data strategy
 
 ## 📜 License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

@@ -1,3 +1,4 @@
+# One image serves the web app, the API and live updates (Cloud Run, or any Docker host).
 # The backend serves trip and destination pages itself so it can add link-preview tags.
 FROM node:22-alpine AS client
 
@@ -7,6 +8,10 @@ COPY client/package*.json ./
 RUN npm ci
 
 COPY client/ ./
+# Optional build-time settings for the web app (see docs/DEPLOY_GCP.md).
+ARG VITE_MAP_TILE_URL=""
+ARG VITE_MAP_ATTRIBUTION=""
+ENV VITE_MAP_TILE_URL=$VITE_MAP_TILE_URL VITE_MAP_ATTRIBUTION=$VITE_MAP_ATTRIBUTION
 RUN npm run build
 
 FROM node:22-alpine
@@ -15,7 +20,7 @@ WORKDIR /usr/src/app
 
 COPY package*.json ./
 
-RUN npm ci --omit=dev
+RUN npm ci --omit=dev && npm cache clean --force
 
 COPY . .
 COPY --from=client /usr/src/client/dist ./client/dist
@@ -23,9 +28,10 @@ COPY --from=client /usr/src/client/dist ./client/dist
 RUN mkdir -p uploads && chown -R node:node uploads
 
 ENV NODE_ENV=production
+ENV PORT=8080
 
 USER node
 
-EXPOSE 3000
+EXPOSE 8080
 
 CMD ["node", "index.js"]
