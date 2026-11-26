@@ -4,14 +4,28 @@ import { HiMail, HiCheckCircle } from 'react-icons/hi';
 export default function NewsletterSubscribe() {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [error, setError] = useState(null);
+  const [sending, setSending] = useState(false);
 
-  const handleSubscribe = (e) => {
+  const handleSubscribe = async (e) => {
     e.preventDefault();
-    if (email.trim()) {
-      // For now, just show success. In production, connect to a mailing list API.
+    if (!email.trim()) return;
+    setSending(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), source: 'home' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Could not subscribe right now. Please try again.');
       setSubscribed(true);
-      setTimeout(() => setSubscribed(false), 5000);
       setEmail('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -46,12 +60,14 @@ export default function NewsletterSubscribe() {
             />
             <button
               type='submit'
-              className='w-full sm:w-auto px-8 py-4 bg-teal-600 hover:bg-teal-500 text-white font-semibold rounded-full transition-all hover:shadow-lg hover:shadow-teal-600/25 tracking-wide text-sm uppercase'
+              disabled={sending}
+              className='w-full sm:w-auto px-8 py-4 bg-teal-600 hover:bg-teal-500 disabled:opacity-60 text-white font-semibold rounded-full transition-all hover:shadow-lg hover:shadow-teal-600/25 tracking-wide text-sm uppercase'
             >
-              Subscribe
+              {sending ? 'Subscribing...' : 'Subscribe'}
             </button>
           </form>
         )}
+        {error && <p className='text-sm text-red-400 mt-4'>{error}</p>}
 
         <p className='text-xs text-slate-600 mt-6'>
           By subscribing, you agree to our Privacy Policy. Unsubscribe anytime.

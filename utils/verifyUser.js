@@ -10,8 +10,12 @@ const loadUser = async (token) => {
   } catch {
     return null;
   }
-  const user = await User.findById(payload.id).select('isAdmin username').lean();
-  return user ? { id: String(user._id), isAdmin: Boolean(user.isAdmin), username: user.username } : null;
+  const user = await User.findById(payload.id).select('isAdmin username passwordChangedAt').lean();
+  if (!user) return null;
+  if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    return null;
+  }
+  return { id: String(user._id), isAdmin: Boolean(user.isAdmin), username: user.username };
 };
 
 // Admin status is read from the database so promotions and removals apply immediately.

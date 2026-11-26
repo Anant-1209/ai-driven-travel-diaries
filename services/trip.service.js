@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import Trip from '../models/trip.model.js';
+import Trip, { PRICE_ITEMS, checklistFor } from '../models/trip.model.js';
 import Post from '../models/post.model.js';
 import { errorHandler } from '../utils/error.js';
 import { escapeRegex } from '../utils/sanitize.js';
@@ -7,16 +7,19 @@ import { checkToxicityService } from './ai.service.js';
 
 const newShareId = () => crypto.randomBytes(6).toString('base64url');
 
-// Links a trip to an existing destination guide so travelers' data can show on that page.
-const findPlaceSlug = async (destination) => {
+// Finds our destination guide for free text like "Pahalgam" or "pahalgam, kashmir".
+export const findPlace = async (destination, fields = 'slug') => {
   const slug = destination.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const post = await Post.findOne({
-    $or: [{ slug }, { title: { $regex: `^${escapeRegex(destination.trim())}\\b`, $options: 'i' } }],
+  const firstPart = destination.split(',')[0].trim();
+  return Post.findOne({
+    $or: [{ slug }, { title: { $regex: `^${escapeRegex(firstPart)}\\b`, $options: 'i' } }],
   })
-    .select('slug')
+    .select(fields)
     .lean();
-  return post?.slug ?? null;
 };
+
+// Links a trip to an existing destination guide so travelers' data can show on that page.
+const findPlaceSlug = async (destination) => (await findPlace(destination))?.slug ?? null;
 
 const getOwnedTrip = async (tripId, user) => {
   const trip = await Trip.findById(tripId);
@@ -27,17 +30,31 @@ const getOwnedTrip = async (tripId, user) => {
   return trip;
 };
 
-export const createTripService = async (userId, data) =>
-  Trip.create({
+const MAX_TRIPS_PER_USER = 200;
+
+const ensureTripQuota = async (userId) => {
+  if ((await Trip.countDocuments({ userId })) >= MAX_TRIPS_PER_USER) {
+    throw errorHandler(400, `You can save up to ${MAX_TRIPS_PER_USER} trips. Delete an old trip to save a new one.`);
+  }
+};
+
+export const createTripService = async (userId, data) => {
+  await ensureTripQuota(userId);
+  return Trip.create({
     userId,
     shareId: newShareId(),
     title: data.title?.trim() || `${data.days} days in ${data.destination.trim()}`,
     destination: data.destination.trim(),
     days: data.days,
     budget: data.budget,
+    travelers: data.travelers ?? null,
+    pace: data.pace ?? null,
+    startDate: data.startDate ?? null,
+    checklist: checklistFor(data.travelers),
     itinerary: data.itinerary,
     placeSlug: await findPlaceSlug(data.destination),
   });
+};
 
 export const getMyTripsService = (userId) =>
   Trip.find({ userId }).sort({ updatedAt: -1 }).select('-itinerary').lean();
@@ -82,12 +99,54 @@ const median = (sorted) => {
   return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
 };
 
+// A price range is only shown once enough travelers reported it, so one person can't set "the" price.
+export const MIN_PRICE_REPORTS = 3;
+const PRICE_WINDOW_DAYS = 365;
+
+const fairPricesFrom = (trips) => {
+  const cutoff = Date.now() - PRICE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const recent = trips.filter((t) => new Date(t.feedback.submittedAt).getTime() >= cutoff);
+  return Object.entries(PRICE_ITEMS)
+    .map(([item, label]) => {
+      const amounts = recent
+        .flatMap((t) => (t.feedback.prices || []).filter((p) => p.item === item).map((p) => p.amountINR))
+        .sort((a, b) => a - b);
+      if (amounts.length < MIN_PRICE_REPORTS) return null;
+      // Drop the top and bottom 10% so a single typo or tourist-trap price doesn't stretch the range.
+      const cut = Math.floor(amounts.length * 0.1);
+      const core = amounts.slice(cut, amounts.length - cut);
+      const latest = recent
+        .filter((t) => (t.feedback.prices || []).some((p) => p.item === item))
+        .reduce((max, t) => Math.max(max, new Date(t.feedback.submittedAt).getTime()), 0);
+      return {
+        item,
+        label,
+        reports: amounts.length,
+        low: core[0],
+        high: core[core.length - 1],
+        typical: median(core),
+        lastReportedAt: new Date(latest),
+      };
+    })
+    .filter(Boolean);
+};
+
 export const getPlaceInsightsService = async (placeSlug) => {
-  const trips = await Trip.find({ placeSlug, status: 'completed', 'feedback.rating': { $exists: true } })
+  const recent = await Trip.find({ placeSlug, status: 'completed', 'feedback.rating': { $exists: true } })
     .sort({ 'feedback.submittedAt': -1 })
-    .limit(200)
+    .limit(500)
     .populate('userId', 'username')
     .lean();
+  // One vote per traveler (their latest), so nobody can skew a place by saving many trips.
+  const seen = new Set();
+  const trips = recent
+    .filter((t) => {
+      const owner = String(t.userId?._id ?? t.userId);
+      if (seen.has(owner)) return false;
+      seen.add(owner);
+      return true;
+    })
+    .slice(0, 200);
   if (trips.length === 0) return { count: 0 };
 
   const ratings = trips.map((t) => t.feedback.rating);
@@ -104,6 +163,7 @@ export const getPlaceInsightsService = async (placeSlug) => {
     transportEasyPercent: transport.length
       ? Math.round((100 * transport.filter(Boolean).length) / transport.length)
       : null,
+    fairPrices: fairPricesFrom(trips),
     // Stats include everyone, but named tips only come from trips their owners made public.
     tips: trips
       .filter((t) => t.isPublic && t.feedback.tip && t.userId)
@@ -126,6 +186,7 @@ export const deleteTripService = async (tripId, user) => {
 export const copyTripService = async (shareId, userId) => {
   const source = await Trip.findOne({ shareId, isPublic: true });
   if (!source) throw errorHandler(404, 'Trip not found');
+  await ensureTripQuota(userId);
   const copy = await Trip.create({
     userId,
     shareId: newShareId(),
@@ -133,6 +194,9 @@ export const copyTripService = async (shareId, userId) => {
     destination: source.destination,
     days: source.days,
     budget: source.budget,
+    travelers: source.travelers,
+    pace: source.pace,
+    checklist: checklistFor(source.travelers),
     itinerary: source.itinerary,
     placeSlug: source.placeSlug,
     copiedFrom: source.shareId,

@@ -25,6 +25,16 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // True once Google has confirmed the user owns this email address.
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    // Sessions issued before this moment are rejected (password change, account takeover fix).
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
     savedPosts: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Post' }],
       default: [],

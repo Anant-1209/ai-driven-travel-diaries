@@ -4,15 +4,21 @@ export const updateUserSchema = z.object({
   body: z.object({
     username: z
       .string()
-      .min(7, 'Username must be at least 7 characters')
-      .max(20, 'Username must be at most 20 characters')
-      .regex(/^[a-zA-Z0-9]+$/, 'Username can only contain letters and numbers')
-      .refine((s) => !s.includes(' '), 'Username cannot contain spaces')
-      .refine((s) => s === s.toLowerCase(), 'Username must be lowercase')
+      .min(3, 'Username must be at least 3 characters')
+      .max(25, 'Username must be at most 25 characters')
+      .regex(/^[a-z0-9_]+$/, 'Username can only contain lowercase letters, numbers and underscores')
       .optional(),
-    email: z.string().email('Invalid email address').optional(),
-    password: z.string().min(6, 'Password must be at least 6 characters').optional(),
-    profilePicture: z.string().url('Invalid URL').optional(),
+    email: z.string().trim().email('Invalid email address').max(254).optional(),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters')
+      .max(72, 'Password must be at most 72 characters')
+      .optional(),
+    profilePicture: z
+      .string()
+      .max(1000)
+      .regex(/^(https:\/\/|\/uploads\/)[^\s"'<>]+$/, 'Profile picture must be an https URL or an upload')
+      .optional(),
   }),
 });
 

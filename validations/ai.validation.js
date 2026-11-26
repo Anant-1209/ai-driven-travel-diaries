@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { travelerProfile } from './trip.validation.js';
+
+export const INTERESTS = ['nature', 'heritage', 'food', 'adventure', 'spiritual', 'shopping', 'photography', 'offbeat'];
 
 const text = (max, label) =>
   z.string().trim().min(1, `${label} is required`).max(max, `${label} must be at most ${max} characters`);
@@ -8,6 +11,9 @@ export const planSchema = z.object({
     destination: text(100, 'Destination'),
     days: z.coerce.number().int().min(1, 'Days must be at least 1').max(14, 'Days must be at most 14'),
     budget: z.enum(['Budget', 'Moderate', 'Luxury']),
+    ...travelerProfile,
+    interests: z.array(z.enum(INTERESTS)).max(INTERESTS.length).optional(),
+    origin: z.string().trim().max(80).optional(),
   }),
 });
 

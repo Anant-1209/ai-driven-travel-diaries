@@ -1,7 +1,10 @@
 import Conversation from '../models/conversation.model.js';
 import Message from '../models/message.model.js';
 import User from '../models/user.model.js';
-import { getIo, notifyUser } from '../socket/socketHandler.js';
+import { notifyUser } from '../socket/socketHandler.js';
+import { errorHandler } from '../utils/error.js';
+
+const MAX_MESSAGES = 200;
 
 export const sendMessage = async (req, res, next) => {
   try {
@@ -9,33 +12,22 @@ export const sendMessage = async (req, res, next) => {
     const { id: receiverId } = req.params;
     const senderId = req.user.id;
 
-    let conversation = await Conversation.findOne({
-      participants: { $all: [senderId, receiverId] },
-    });
+    if (receiverId === senderId) return next(errorHandler(400, 'You cannot message yourself'));
+    if (!(await User.exists({ _id: receiverId }))) return next(errorHandler(404, 'User not found'));
 
-    if (!conversation) {
-      conversation = await Conversation.create({
-        participants: [senderId, receiverId],
-      });
-    }
+    const between = { participants: { $all: [senderId, receiverId], $size: 2 } };
+    const lastMessage = { text, senderId, seen: false };
+    const conversation =
+      (await Conversation.findOneAndUpdate(between, { $set: { lastMessage } }, { new: true })) ||
+      (await Conversation.create({ participants: [senderId, receiverId], lastMessage }));
 
-    const newMessage = new Message({
+    const newMessage = await Message.create({
       senderId,
       receiverId,
       text,
       conversationId: conversation._id,
     });
 
-    if (newMessage) {
-      conversation.lastMessage = {
-        text,
-        senderId,
-      };
-    }
-
-    await Promise.all([conversation.save(), newMessage.save()]);
-
-    // Real-time: Send message to receiver via Socket
     notifyUser(receiverId, 'newMessage', newMessage);
     
     // Notification: Alert receiver with actual sender username & direct chat link
@@ -50,7 +42,7 @@ export const sendMessage = async (req, res, next) => {
 
     res.status(201).json(newMessage);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    next(error);
   }
 };
 
@@ -60,38 +52,41 @@ export const getMessages = async (req, res, next) => {
     const senderId = req.user.id;
 
     const conversation = await Conversation.findOne({
-      participants: { $all: [senderId, userToChatId] },
+      participants: { $all: [senderId, userToChatId], $size: 2 },
     });
 
     if (!conversation) return res.status(200).json([]);
 
-    const messages = await Message.find({
-      conversationId: conversation._id,
-    }).sort({ createdAt: 1 });
+    // Latest messages first from the DB, then oldest-first for display.
+    const messages = await Message.find({ conversationId: conversation._id })
+      .sort({ createdAt: -1 })
+      .limit(MAX_MESSAGES)
+      .lean();
 
-    res.status(200).json(messages);
+    res.status(200).json(messages.reverse());
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    next(error);
   }
 };
 
 export const getConversations = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const conversations = await Conversation.find({
-        participants: { $in: [userId] }
-    }).populate('participants', 'username profilePicture').sort({ updatedAt: -1 }).lean();
+    const conversations = await Conversation.find({ participants: userId })
+      .populate('participants', 'username profilePicture')
+      .sort({ updatedAt: -1 })
+      .limit(100)
+      .lean();
 
-    // Filter out the current user from the participants list for easier frontend use
-    // If it's a self-chat, we keep one participant (themselves)
-    const filteredConversations = conversations.map(conv => {
-        const otherParticipants = (conv.participants || []).filter(p => p._id.toString() !== userId);
-        conv.participants = otherParticipants.length > 0 ? otherParticipants : conv.participants;
-        return conv;
+    // Return only the other person in each conversation for easier frontend use.
+    const filteredConversations = conversations.map((conv) => {
+      const otherParticipants = (conv.participants || []).filter((p) => p && p._id.toString() !== userId);
+      conv.participants = otherParticipants.length > 0 ? otherParticipants : conv.participants;
+      return conv;
     });
 
     res.status(200).json(filteredConversations);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    next(error);
   }
 };

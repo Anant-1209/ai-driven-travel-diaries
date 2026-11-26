@@ -8,6 +8,7 @@ import RouteVisualizer from '../components/RouteVisualizer';
 import TravelerStories from '../components/TravelerStories';
 import LocalPartners from '../components/LocalPartners';
 import TravelerInsights from '../components/TravelerInsights';
+import TravelAlerts from '../components/TravelAlerts';
 import { useSocket } from '../context/SocketContext';
 import { Helmet } from 'react-helmet-async';
 import { HiBookmark, HiOutlineBookmark } from 'react-icons/hi';
@@ -291,7 +292,7 @@ export default function PostPage() {
                   size='xs' 
                   color='blue' 
                   outline
-                  onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out this travel diary: ${post.title}`)}&url=${encodeURIComponent(window.location.href)}`, '_blank')}
+                  onClick={() => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Check out this travel diary: ${post.title}`)}&url=${encodeURIComponent(window.location.href)}`, '_blank', 'noopener')}
                 >
                   Twitter / X
                 </Button>
@@ -306,6 +307,8 @@ export default function PostPage() {
       </div>
       {post && (
         <>
+          <TravelAlerts placeSlug={post.slug} placeName={post.title.split(':')[0]} />
+
           <TravelerInsights placeSlug={post.slug} placeName={post.title.split(':')[0]} />
 
           <LocalPartners placeSlug={post.slug} placeName={post.title.split(':')[0]} />

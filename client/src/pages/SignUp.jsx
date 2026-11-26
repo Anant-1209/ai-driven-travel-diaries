@@ -82,8 +82,13 @@ export default function SignUp() {
                 type='password'
                 placeholder='Password'
                 id='password'
+                minLength={8}
+                maxLength={72}
                 onChange={handleChange}
               />
+              <p className='text-[10px] text-gray-500 mt-1 italic'>
+                At least 8 characters.
+              </p>
             </div>
             <Button
               gradientDuoTone='purpleToPink'

@@ -10,6 +10,9 @@ services:
       - .env
     environment:
       - NODE_ENV=production
+      - PORT=3000
+      # nginx sits in front of the backend here.
+      - TRUST_PROXY_HOPS=1
     volumes:
       - uploads:/usr/src/app/uploads
     restart: always

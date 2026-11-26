@@ -1,0 +1,65 @@
+# Builds the production image and deploys it to Cloud Run.
+# One-time setup and the meaning of every flag: docs/DEPLOY_GCP.md
+# Run manually:   gcloud builds submit --config cloudbuild.yaml
+# Or connect a Cloud Build trigger to the GitHub repo (branch: main).
+substitutions:
+  _REGION: asia-south1
+  _SERVICE: travel-diaries
+  _REPO: travel-diaries
+  _MIN_INSTANCES: '1'
+  _MAX_INSTANCES: '10'
+  _VITE_MAP_TILE_URL: ''
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  - id: test
+    name: node:22
+    entrypoint: bash
+    args: ['-c', 'npm ci && npm test']
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -f
+      - Dockerfile.prod
+      - --build-arg
+      - VITE_MAP_TILE_URL=${_VITE_MAP_TILE_URL}
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:latest
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ['push', '--all-tags', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}']
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --service-account=travel-diaries-run@$PROJECT_ID.iam.gserviceaccount.com
+      - --allow-unauthenticated
+      - --port=8080
+      - --cpu=1
+      - --memory=1Gi
+      - --concurrency=250
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=${_MAX_INSTANCES}
+      - --timeout=3600
+      - --session-affinity
+      - --cpu-boost
+      - --set-env-vars=NODE_ENV=production,TRUST_PROXY_HOPS=1,LOG_REQUESTS=false,GCS_BUCKET=$PROJECT_ID-travel-diaries-media
+      - --set-secrets=MONGO_URI=MONGO_URI:latest,JWT_SECRET=JWT_SECRET:latest,FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID:latest,CLIENT_URL=CLIENT_URL:latest,PUBLIC_URL=PUBLIC_URL:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest,GROQ_API_KEY=GROQ_API_KEY:latest
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA

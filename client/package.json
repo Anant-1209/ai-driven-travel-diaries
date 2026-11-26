@@ -13,7 +13,7 @@
     "@reduxjs/toolkit": "^2.0.1",
     "@tailwindcss/typography": "^0.5.19",
     "dompurify": "^3.4.2",
-    "firebase": "^10.7.1",
+    "firebase": "^13.4.0",
     "flowbite-react": "^0.7.0",
     "html-react-parser": "^6.0.1",
     "leaflet": "^1.9.4",

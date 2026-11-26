@@ -1,4 +1,5 @@
 import { updateUserService, deleteUserService, getUsersService, getUserService, getPublicProfileService, setAdminService, savePostService, getSavedPostsService } from '../services/user.service.js';
+import { signToken, TOKEN_TTL_SECONDS } from '../services/auth.service.js';
 import { errorHandler } from '../utils/error.js';
 import { authCookieOptions } from './auth.controller.js';
 
@@ -12,6 +13,9 @@ export const updateUser = async (req, res, next) => {
   }
   try {
     const updatedUser = await updateUserService(req.params.userId, req.body);
+    if (req.body.password) {
+      res.cookie('access_token', signToken(updatedUser), { ...authCookieOptions, maxAge: TOKEN_TTL_SECONDS * 1000 });
+    }
     res.status(200).json(updatedUser);
   } catch (error) {
     next(error);

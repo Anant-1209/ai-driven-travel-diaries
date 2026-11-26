@@ -1,4 +1,5 @@
 import { errorHandler } from '../utils/error.js';
+import { getPlanFactsService } from '../services/planFacts.service.js';
 import {
   generateItineraryService,
   summarizeBlogService,
@@ -10,12 +11,9 @@ import {
 
 export const planItinerary = async (req, res, next) => {
   try {
-    const { destination, days, budget } = req.body;
-    if (!destination || !days || !budget) {
-      return next(errorHandler(400, 'Destination, days, and budget are required'));
-    }
-    const itinerary = await generateItineraryService(destination, days, budget);
-    res.status(200).json({ itinerary });
+    const facts = await getPlanFactsService(req.body, req.user);
+    const itinerary = await generateItineraryService(req.body, facts);
+    res.status(200).json({ itinerary, facts });
   } catch (error) {
     next(error);
   }

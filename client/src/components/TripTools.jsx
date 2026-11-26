@@ -1,6 +1,7 @@
 import { Button, Textarea, TextInput } from 'flowbite-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PRICE_ITEMS } from '../utils/travelData';
 
 export const daysUntil = (dateString) => {
   const [year, month, day] = dateString.slice(0, 10).split('-').map(Number);
@@ -113,6 +114,7 @@ export function TripFeedback({ trip, onSubmitted }) {
   const [transportEasy, setTransportEasy] = useState(null);
   const [spend, setSpend] = useState('');
   const [tip, setTip] = useState('');
+  const [prices, setPrices] = useState({});
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
 
@@ -139,6 +141,10 @@ export function TripFeedback({ trip, onSubmitted }) {
     if (transportEasy !== null) body.transportEasy = transportEasy;
     if (spend !== '') body.dailySpendINR = Math.round(Number(spend));
     if (tip.trim()) body.tip = tip.trim();
+    const priceReports = Object.entries(prices)
+      .filter(([, amount]) => Number(amount) > 0)
+      .map(([item, amount]) => ({ item, amountINR: Math.round(Number(amount)) }));
+    if (priceReports.length) body.prices = priceReports;
     try {
       setSending(true);
       setError(null);
@@ -220,6 +226,27 @@ export function TripFeedback({ trip, onSubmitted }) {
               onChange={(e) => setTip(e.target.value)}
             />
           </div>
+          <details className='rounded-xl border border-slate-200 dark:border-slate-700 p-3'>
+            <summary className='text-sm font-semibold cursor-pointer'>
+              What did you pay? (optional, builds the fair-price guide for the next traveler)
+            </summary>
+            <div className='grid sm:grid-cols-2 gap-3 mt-3'>
+              {PRICE_ITEMS.map((p) => (
+                <label key={p.value} className='flex items-center justify-between gap-2 text-sm'>
+                  <span>{p.label}</span>
+                  <input
+                    type='number'
+                    min={1}
+                    max={500000}
+                    placeholder='₹'
+                    value={prices[p.value] ?? ''}
+                    onChange={(e) => setPrices({ ...prices, [p.value]: e.target.value })}
+                    className='w-28 rounded-lg border-slate-300 dark:bg-slate-800 dark:border-slate-600 text-sm'
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
           {error && <p className='text-sm text-red-600'>{error}</p>}
           <div className='flex gap-2'>
             <Button type='submit' gradientDuoTone='tealToLime' disabled={!rating || sending}>

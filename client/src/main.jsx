@@ -8,6 +8,9 @@ import { PersistGate } from 'redux-persist/integration/react';
 import ThemeProvider from './components/ThemeProvider.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
 import { HelmetProvider } from 'react-helmet-async';
+import { installSessionGuard } from './utils/sessionGuard.js';
+
+installSessionGuard(store);
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <PersistGate persistor={persistor}>

@@ -12,8 +12,8 @@ const waypointSchema = z.object({
 
 export const createPostSchema = z.object({
   body: z.object({
-    title: z.string().min(1, 'Title is required'),
-    content: z.string().min(1, 'Content is required'),
+    title: z.string().trim().min(1, 'Title is required').max(150, 'Title is too long'),
+    content: z.string().min(1, 'Content is required').max(200000, 'Content is too long'),
     category: z.string().optional(),
     region: z.string().optional(),
     state: z.string().optional(),
@@ -49,8 +49,8 @@ export const createPostSchema = z.object({
 
 export const updatePostSchema = z.object({
   body: z.object({
-    title: z.string().min(1, 'Title is required').optional(),
-    content: z.string().min(1, 'Content is required').optional(),
+    title: z.string().trim().min(1, 'Title is required').max(150, 'Title is too long').optional(),
+    content: z.string().min(1, 'Content is required').max(200000, 'Content is too long').optional(),
     category: z.string().optional(),
     region: z.string().optional(),
     state: z.string().optional(),

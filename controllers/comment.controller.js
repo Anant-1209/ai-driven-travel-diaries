@@ -14,7 +14,7 @@ export const createComment = async (req, res, next) => {
     if (req.body.userId !== req.user.id) {
       return next(errorHandler(403, 'You are not allowed to create this comment'));
     }
-    const newComment = await createCommentService(req.body);
+    const newComment = await createCommentService(req.body, req.user);
     res.status(200).json(newComment);
   } catch (error) {
     next(error);

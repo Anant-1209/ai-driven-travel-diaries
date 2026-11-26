@@ -2,6 +2,7 @@ import fs from 'fs';
 import Trip from '../models/trip.model.js';
 import Post from '../models/post.model.js';
 import { escapeHtml } from './sanitize.js';
+import { publicMediaUrl } from '../services/storage.service.js';
 
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1200';
 
@@ -28,9 +29,12 @@ export const renderWithMeta = (html, meta) => {
     .filter(([, value]) => value)
     .map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`)
     .join('');
+  // Function replacers: user text containing `$&` or `$'` must not be read as replacement patterns.
+  // Site-wide og: defaults are removed first; crawlers use the first tag they find.
   return html
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(meta.title)}</title>`)
-    .replace('</head>', `${tags}<meta name="twitter:card" content="summary_large_image"></head>`);
+    .replace(/<meta property="og:(title|description|type|url|image)"[^>]*>\s*/g, '')
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(meta.title)}</title>`)
+    .replace('</head>', () => `${tags}<meta name="twitter:card" content="summary_large_image"></head>`);
 };
 
 const findMeta = async ({ shareId, slug }) => {
@@ -61,8 +65,10 @@ export const socialPreview = (indexFile) => async (req, res, next) => {
     const meta = await findMeta(req.params);
     if (!meta) return next();
     const origin = process.env.PUBLIC_URL?.replace(/\/+$/, '') || `${req.protocol}://${req.get('host')}`;
-    const image = meta.image?.startsWith('/') ? origin + meta.image : meta.image;
-    res.type('html').send(renderWithMeta(html, { ...meta, image, url: origin + req.originalUrl }));
+    const image = publicMediaUrl(meta.image);
+    res.type('html').send(
+      renderWithMeta(html, { ...meta, image: image?.startsWith('/') ? origin + image : image, url: origin + req.originalUrl })
+    );
   } catch (error) {
     next(error);
   }

@@ -3,6 +3,8 @@ import path from 'path';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cors from 'cors';
+import compression from 'compression';
+import mongoose from 'mongoose';
 import cookieParser from 'cookie-parser';
 import userRoutes from './routes/user.route.js';
 import authRoutes from './routes/auth.route.js';
@@ -14,27 +16,66 @@ import uploadRoutes from './routes/upload.route.js';
 import tripRoutes from './routes/trip.route.js';
 import storyRoutes from './routes/story.route.js';
 import partnerRoutes from './routes/partner.route.js';
+import newsletterRoutes from './routes/newsletter.route.js';
+import advisoryRoutes from './routes/advisory.route.js';
 import { apiLimiter } from './middlewares/rateLimiter.js';
 import { globalErrorMiddleware } from './middlewares/error.middleware.js';
 import { errorHandler } from './utils/error.js';
 import { getAllowedOrigins } from './utils/origins.js';
 import { socialPreview } from './utils/socialMeta.js';
+import { serveUploads } from './services/storage.service.js';
+
+// Third-party hosts the web app needs: Firebase sign-in, Google Fonts, map tiles and remote images.
+const contentSecurityPolicy = {
+  useDefaults: true,
+  directives: {
+    'script-src': ["'self'", 'https://apis.google.com', 'https://www.googletagmanager.com'],
+    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+    'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+    'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+    'media-src': ["'self'", 'blob:', 'https:'],
+    'connect-src': [
+      "'self'",
+      'wss:',
+      'https://*.googleapis.com',
+      'https://*.google-analytics.com',
+      'https://*.firebaseio.com',
+    ],
+    'frame-src': ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com'],
+  },
+};
 
 export const createApp = () => {
   const app = express();
   const rootDir = path.resolve();
   const clientDist = path.join(rootDir, 'client', 'dist');
 
-  app.set('trust proxy', 1);
+  // Number of proxies in front of the app (Cloud Run: 1; Cloud Run behind a load balancer: 2).
+  app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 1));
+  app.disable('x-powered-by');
 
-  app.use(helmet({ crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' } }));
-  if (process.env.NODE_ENV !== 'test') {
+  // Probes run before rate limiting so health checks are never throttled.
+  app.get('/healthz', (req, res) => res.json({ status: 'ok' }));
+  app.get('/readyz', (req, res) => {
+    const ready = mongoose.connection.readyState === 1;
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'database unavailable' });
+  });
+
+  app.use(
+    helmet({
+      contentSecurityPolicy,
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+      crossOriginEmbedderPolicy: false,
+    })
+  );
+  app.use(compression());
+  if (process.env.NODE_ENV !== 'test' && process.env.LOG_REQUESTS !== 'false') {
     app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   }
   app.use(cors({ origin: getAllowedOrigins(), credentials: true }));
-  app.use('/api/', apiLimiter);
-  app.use(express.json());
   app.use(cookieParser());
+  app.use('/api/', apiLimiter);
+  app.use(express.json({ limit: '1mb' }));
 
   app.use('/api/user', userRoutes);
   app.use('/api/auth', authRoutes);
@@ -46,12 +87,26 @@ export const createApp = () => {
   app.use('/api/trip', tripRoutes);
   app.use('/api/story', storyRoutes);
   app.use('/api/partner', partnerRoutes);
+  app.use('/api/newsletter', newsletterRoutes);
+  app.use('/api/advisory', advisoryRoutes);
   app.use('/api', (req, res, next) => next(errorHandler(404, 'API route not found')));
 
-  app.use('/uploads', express.static(path.join(rootDir, 'uploads')));
+  app.use('/uploads', serveUploads());
   app.get(['/trip/:shareId', '/post/:slug'], socialPreview(path.join(clientDist, 'index.html')));
-  app.use(express.static(clientDist));
+  // Vite fingerprints files in /assets, so they can be cached forever; index.html must always be fresh.
+  app.use(
+    express.static(clientDist, {
+      index: false,
+      setHeaders: (res, filePath) => {
+        res.setHeader(
+          'Cache-Control',
+          filePath.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache'
+        );
+      },
+    })
+  );
   app.get('*', (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 

@@ -11,6 +11,43 @@ export const DEFAULT_CHECKLIST = [
   'Trip plan shared with family',
 ];
 
+export const TRAVELER_TYPES = ['solo', 'couple', 'friends', 'family_kids', 'family_elders'];
+export const PACES = ['relaxed', 'balanced', 'packed'];
+
+const EXTRA_CHECKLIST = {
+  family_elders: [
+    'Regular medicines for elders (extra week) and prescriptions',
+    'Nearest hospital noted for each stop',
+    'Ask hotels for ground-floor rooms / lift access',
+  ],
+  family_kids: ['Snacks, water bottles and motion-sickness tablets', 'Kids ID proof / birth certificate copy'],
+  solo: ['Share live location with someone at home', 'Emergency contacts saved offline'],
+  friends: ['Shared expense tracker set up', 'Group contact list with emergency numbers'],
+};
+
+export const checklistFor = (travelers) =>
+  [...DEFAULT_CHECKLIST, ...(EXTRA_CHECKLIST[travelers] || [])].map((text) => ({ text }));
+
+// What travelers actually paid; keys are stable, labels live in the UI and insights response.
+export const PRICE_ITEMS = {
+  stay_night: 'Hotel / homestay per room per night',
+  cab_day: 'Cab for a full day',
+  local_taxi: 'Local taxi / auto ride',
+  pony_ride: 'Pony ride',
+  shikara_hour: 'Shikara / boat ride (1 hour)',
+  guide_day: 'Local guide for a day',
+  meal: 'Meal per person (local restaurant)',
+  entry_ticket: 'Entry / activity ticket per person',
+};
+
+const priceReportSchema = new mongoose.Schema(
+  {
+    item: { type: String, enum: Object.keys(PRICE_ITEMS), required: true },
+    amountINR: { type: Number, min: 1, max: 500000, required: true },
+  },
+  { _id: false }
+);
+
 const checklistItemSchema = new mongoose.Schema({
   text: { type: String, required: true, maxlength: 120 },
   done: { type: Boolean, default: false },
@@ -25,6 +62,8 @@ const tripSchema = new mongoose.Schema(
     placeSlug: { type: String, default: null, index: true },
     days: { type: Number, required: true, min: 1, max: 14 },
     budget: { type: String, required: true, enum: ['Budget', 'Moderate', 'Luxury'] },
+    travelers: { type: String, enum: TRAVELER_TYPES, default: null },
+    pace: { type: String, enum: PACES, default: null },
     itinerary: { type: String, required: true, maxlength: 30000 },
     isPublic: { type: Boolean, default: true },
     copiedFrom: { type: String, default: null },
@@ -40,6 +79,7 @@ const tripSchema = new mongoose.Schema(
       transportEasy: { type: Boolean },
       dailySpendINR: { type: Number, min: 0, max: 200000 },
       tip: { type: String, maxlength: 280 },
+      prices: { type: [priceReportSchema], default: undefined },
       submittedAt: { type: Date },
     },
   },
