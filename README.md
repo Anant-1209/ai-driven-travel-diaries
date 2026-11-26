@@ -5,7 +5,8 @@ Travel Diaries is a professional, AI-powered travel platform inspired by modern 
 ## 🚀 Features
 - **✨ Smart AI Trip Planner**: tell it who's going (family with elders, kids, couple, friends, solo), your pace, interests, date and starting city. Plans are built on our verified destination data, and a **"Verified before you go"** panel shows the season check, live alerts and fair prices, sourced from travelers and not the AI.
 - **🚧 Live travel alerts**: travelers post road closures, permit rules, scams and mobile-signal issues; others confirm or dispute them, and alerts expire automatically unless re-confirmed.
-- **💰 Fair-price guide**: what travelers actually paid (stay, cab, pony, shikara, guide, meals), shown only after 3+ reports, with outliers removed.
+- **💰 Fair-price guide**: what travelers actually paid (stay, cab, pony, shikara, guide, meals), shown only after 3+ reports, with outliers removed. **"Am I being overcharged?"** checks any quote against it.
+- **💸 Group expense splitter**: log who paid what during the trip; it shows who owes whom in the fewest payments and sends the summary on WhatsApp. Your logged costs then help you answer the post-trip price questions.
 - **🤖 WanderBot**: A specialized travel assistant chatbot.
 - **🗺️ Destinations Mega-Menu**: Regional categorization for Indian destinations.
 - **📰 Editorial Experience**: Premium horizontal scrolls, bento grids, and typography.

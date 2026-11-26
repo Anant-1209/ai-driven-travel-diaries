@@ -21,7 +21,7 @@ export const findPlace = async (destination, fields = 'slug') => {
 // Links a trip to an existing destination guide so travelers' data can show on that page.
 const findPlaceSlug = async (destination) => (await findPlace(destination))?.slug ?? null;
 
-const getOwnedTrip = async (tripId, user) => {
+export const getOwnedTrip = async (tripId, user) => {
   const trip = await Trip.findById(tripId);
   if (!trip) throw errorHandler(404, 'Trip not found');
   if (String(trip.userId) !== user.id && !user.isAdmin) {
@@ -57,7 +57,7 @@ export const createTripService = async (userId, data) => {
 };
 
 export const getMyTripsService = (userId) =>
-  Trip.find({ userId }).sort({ updatedAt: -1 }).select('-itinerary').lean();
+  Trip.find({ userId }).sort({ updatedAt: -1 }).select('-itinerary -expenses').lean();
 
 export const getSharedTripService = async (shareId, viewer) => {
   const trip = await Trip.findOne({ shareId }).populate('userId', 'username profilePicture').lean();
@@ -66,9 +66,11 @@ export const getSharedTripService = async (shareId, viewer) => {
   if (!trip || (!trip.isPublic && !isOwner)) throw errorHandler(404, 'Trip not found');
   const view = { ...trip, owner: trip.userId, userId: ownerId, isOwner };
   if (!isOwner) {
-    // Travel dates reveal when someone is away from home; keep them and the checklist private.
+    // Travel dates reveal when someone is away from home; keep them, the checklist and money private.
     delete view.startDate;
     delete view.checklist;
+    delete view.members;
+    delete view.expenses;
   }
   return view;
 };

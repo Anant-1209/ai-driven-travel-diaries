@@ -37,8 +37,10 @@
 1. **Smart planner:** "Gulmarg, 3 days, Family with elders, relaxed, July, from Pune". The plan respects the elders' pace, and the **Verified before you go** panel warns that July is outside the best season, shows live alerts and lists fair prices. Every item is labelled as coming from travelers, not the AI.
 2. **Live travel alerts** on the destination page: "Tangmarg road closed after 4pm". Other travelers tap *Still true* or *Not anymore*. Road alerts expire in 7 days unless re-confirmed, and disputed alerts disappear.
 3. **Fair-price guide:** after a trip, travelers enter what they paid (pony, shikara, cab, stay…). Once 3+ have reported, the page shows "Pony ride ₹800–₹1,200, based on 3 travelers, latest 2 days ago".
-4. **Share & copy:** WhatsApp preview card; a relative taps "Copy this trip".
-5. **Local partners:** a one-tap WhatsApp enquiry to a verified houseboat or driver.
+4. **Am I being overcharged?** Type "pony ride ₹3,000" and get "⚠️ About 200% above what travelers usually pay. Try bargaining."
+5. **Split expenses:** friends log costs during the trip and get "Chetan → Asha ₹1,200" in one WhatsApp message. The same costs feed the fair-price guide after the trip.
+6. **Share & copy:** WhatsApp preview card; a relative taps "Copy this trip".
+7. **Local partners:** a one-tap WhatsApp enquiry to a verified houseboat or driver.
 
 ### The moat (what's hard to copy)
 1. **Data, not code.** Verified places, prices and warnings for small valleys (Gurez, Bangus, Warwan…) that no big platform covers. Competitors can copy features in a week; they can't copy 10,000 fresh traveler reports.

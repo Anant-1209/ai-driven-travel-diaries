@@ -6,6 +6,7 @@ import { Helmet } from 'react-helmet-async';
 import ReactMarkdown from 'react-markdown';
 import { whatsappUrl, tripShareText } from '../utils/share';
 import { TripCountdown, TripChecklist, TripFeedback } from '../components/TripTools';
+import TripExpenses from '../components/TripExpenses';
 
 export default function TripPage() {
   const { shareId } = useParams();
@@ -15,6 +16,7 @@ export default function TripPage() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [expenses, setExpenses] = useState([]);
 
   useEffect(() => {
     setError(null);
@@ -171,7 +173,12 @@ export default function TripPage() {
       {trip.isOwner && (
         <>
           <TripChecklist trip={trip} onUpdate={updateTrip} />
-          <TripFeedback trip={trip} onSubmitted={(changes) => setTrip((prev) => ({ ...prev, ...changes }))} />
+          <TripExpenses trip={trip} onChange={setExpenses} />
+          <TripFeedback
+            trip={trip}
+            expenses={expenses}
+            onSubmitted={(changes) => setTrip((prev) => ({ ...prev, ...changes }))}
+          />
         </>
       )}
 

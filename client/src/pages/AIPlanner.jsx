@@ -98,7 +98,7 @@ function PlanFacts({ facts, destination }) {
         </div>
       )}
 
-      <FairPriceTable prices={insights?.fairPrices} />
+      <FairPriceTable prices={insights?.fairPrices} placeSlug={place.slug} />
 
       <Link to={`/post/${place.slug}`} className='inline-block mt-4 text-sm font-semibold text-teal-600 hover:underline'>
         Open the full {place.title.split(':')[0]} guide: map, stays, guides and stories →

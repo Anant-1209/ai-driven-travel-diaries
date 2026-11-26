@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PRICE_ITEMS, TRAVELER_TYPES, PACES } from '../models/trip.model.js';
+import { PRICE_ITEMS, TRAVELER_TYPES, PACES, EXPENSE_ITEMS, MAX_MEMBERS } from '../models/trip.model.js';
 
 export const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id');
 const shareId = z.string().regex(/^[A-Za-z0-9_-]{6,20}$/, 'Invalid trip link');
@@ -65,5 +65,33 @@ export const insightsSchema = z.object({
 });
 
 export const tripIdSchema = z.object({ params: z.object({ id: objectId }) });
+
+const memberName = z.string().trim().min(1, 'Name is required').max(30, 'Names can be up to 30 characters');
+
+export const membersSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({ members: z.array(memberName).max(MAX_MEMBERS, `Up to ${MAX_MEMBERS} people per trip`) }),
+});
+
+export const expenseSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z.object({
+    item: z.enum(EXPENSE_ITEMS),
+    label: z.string().trim().max(80).optional(),
+    amountINR: z.number().positive('Amount must be more than 0').max(1000000),
+    paidBy: memberName,
+    splitAmong: z.array(memberName).max(MAX_MEMBERS).optional(),
+  }),
+});
+
+export const expenseIdSchema = z.object({ params: z.object({ id: objectId, expenseId: objectId }) });
+
+export const priceCheckSchema = z.object({
+  query: z.object({
+    place: z.string().regex(/^[a-z0-9-]{1,100}$/, 'Invalid destination'),
+    item: z.enum(Object.keys(PRICE_ITEMS)),
+    amount: z.coerce.number().positive().max(1000000),
+  }),
+});
 
 export const shareIdSchema = z.object({ params: z.object({ shareId }) });

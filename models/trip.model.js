@@ -48,6 +48,21 @@ const priceReportSchema = new mongoose.Schema(
   { _id: false }
 );
 
+export const EXPENSE_ITEMS = [...Object.keys(PRICE_ITEMS), 'other'];
+export const MAX_MEMBERS = 12;
+export const MAX_EXPENSES = 200;
+
+const expenseSchema = new mongoose.Schema(
+  {
+    item: { type: String, enum: EXPENSE_ITEMS, required: true },
+    label: { type: String, maxlength: 80, default: '' },
+    amountINR: { type: Number, min: 1, max: 1000000, required: true },
+    paidBy: { type: String, required: true, maxlength: 30 },
+    splitAmong: { type: [String], required: true },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } }
+);
+
 const checklistItemSchema = new mongoose.Schema({
   text: { type: String, required: true, maxlength: 120 },
   done: { type: Boolean, default: false },
@@ -74,6 +89,9 @@ const tripSchema = new mongoose.Schema(
       type: [checklistItemSchema],
       default: () => DEFAULT_CHECKLIST.map((text) => ({ text })),
     },
+    // Names of people sharing costs; they don't need an account.
+    members: { type: [{ type: String, maxlength: 30 }], default: [] },
+    expenses: { type: [expenseSchema], default: [] },
     feedback: {
       rating: { type: Number, min: 1, max: 5 },
       transportEasy: { type: Boolean },
