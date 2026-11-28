@@ -39,6 +39,12 @@ services:
         sync: false
       - key: CLOUDINARY_URL
         sync: false
+      - key: LOKI_URL
+        sync: false
+      - key: LOKI_USER
+        sync: false
+      - key: LOKI_TOKEN
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY

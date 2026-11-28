@@ -30,7 +30,7 @@ const sections = [
   {
     title: 'Who we share it with',
     items: [
-      'Service providers that host and run the site for us: Google Cloud (hosting and file storage), MongoDB Atlas (database), Google Firebase (Google sign-in) and the AI providers listed above.',
+      'Service providers that host and run the site for us: Render (hosting), Cloudinary (photo and video storage), MongoDB Atlas (database), Google Firebase (Google sign-in), Grafana Cloud (error and request logs) and the AI providers listed above.',
       'Other users see what you publish (stories, comments, shared trips, your username and photo). Direct messages are visible only to you and the recipient.',
       'Authorities, when required by Indian law.',
     ],

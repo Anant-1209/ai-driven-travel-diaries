@@ -24,6 +24,7 @@ import { errorHandler } from './utils/error.js';
 import { getAllowedOrigins } from './utils/origins.js';
 import { socialPreview } from './utils/socialMeta.js';
 import { serveUploads } from './services/storage.service.js';
+import { logger } from './utils/logger.js';
 
 // Third-party hosts the web app needs: Firebase sign-in, Google Fonts, map tiles and remote images.
 const contentSecurityPolicy = {
@@ -70,7 +71,21 @@ export const createApp = () => {
   );
   app.use(compression());
   if (process.env.NODE_ENV !== 'test' && process.env.LOG_REQUESTS !== 'false') {
-    app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+    app.use(
+      process.env.NODE_ENV === 'production'
+        ? // Structured fields so Grafana can filter by status/latency; no IP or query string (personal data).
+          morgan((tokens, req, res) => {
+            logger.info('request', {
+              method: req.method,
+              path: req.originalUrl.split('?')[0],
+              status: Number(tokens.status(req, res)) || 0,
+              ms: Number(tokens['response-time'](req, res)) || 0,
+              bytes: Number(tokens.res(req, res, 'content-length')) || 0,
+            });
+            return null;
+          })
+        : morgan('dev')
+    );
   }
   app.use(cors({ origin: getAllowedOrigins(), credentials: true }));
   app.use(cookieParser());

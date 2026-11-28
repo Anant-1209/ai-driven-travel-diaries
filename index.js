@@ -3,7 +3,7 @@ import http from 'http';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { initSocket } from './socket/socketHandler.js';
-import { logger } from './utils/logger.js';
+import { logger, flushLogs, lokiEnabled } from './utils/logger.js';
 import { closeRedis } from './utils/redis.js';
 import { storageDriver } from './services/storage.service.js';
 
@@ -53,6 +53,7 @@ const io = initSocket(server);
 
 server.listen(port, () => {
   logger.info(`Server is running on port ${port}`);
+  if (lokiEnabled) logger.info('Shipping logs to Grafana Loki');
 });
 
 // Cloud Run / Docker send SIGTERM before stopping an instance: finish in-flight requests, then exit.
@@ -66,6 +67,7 @@ const shutdown = (signal) => {
   io.close(async () => {
     await mongoose.disconnect().catch(() => {});
     await closeRedis().catch(() => {});
+    await flushLogs();
     process.exit(0);
   });
 };
@@ -79,6 +81,6 @@ process.on('unhandledRejection', (reason) => {
 // State is unknown after an uncaught exception; exit and let the process manager restart.
 process.on('uncaughtException', (err) => {
   logger.error(`Uncaught Exception: ${err.stack}`);
-  process.exit(1);
+  flushLogs().finally(() => process.exit(1));
 });
 
