@@ -109,7 +109,7 @@ git clone https://github.com/<you>/<repo>.git && cd <repo>/ai-driven-travel-diar
 gcloud builds submit --config cloudbuild.yaml \
   --substitutions=SHORT_SHA=$(git rev-parse --short HEAD),_SERVICE=travel-diaries-staging,_MIN_INSTANCES=0,_MAX_INSTANCES=2
 ```
-Staging should use its **own database and bucket**. Create `MONGO_URI` for staging under a different secret name, or use a separate project.
+Staging should use its **own database, bucket, Redis and JWT secret**. Create secrets `MONGO_URI_STAGING`, `JWT_SECRET_STAGING`, `CLIENT_URL_STAGING`, `PUBLIC_URL_STAGING`, `REDIS_URL_STAGING` and bucket `gs://PROJECT_ID-travel-diaries-media-staging`, then add `,_SECRET_SUFFIX=_STAGING,_BUCKET_SUFFIX=-staging` to the substitutions above.
 
 ### 2.2 Production
 ```bash
