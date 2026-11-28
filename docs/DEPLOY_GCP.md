@@ -163,6 +163,7 @@ Then lock the service so nobody can bypass the load balancer:
 gcloud run services update travel-diaries --region=asia-south1 \
   --ingress=internal-and-cloud-load-balancing --update-env-vars=TRUST_PROXY_HOPS=2
 ```
+Also change `_TRUST_PROXY_HOPS` to `'2'` in `cloudbuild.yaml` (or in the trigger), otherwise the next deploy resets it to 1.
 Add `traveldiaries.in` to **Firebase Auth > Settings > Authorized domains**.
 
 ### 3.1 Cloud Armor (edge protection)
