@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import Post from '../models/post.model.js';
 import User from '../models/user.model.js';
-import { posts } from '../scratch/seed_data_list.js';
+import { posts } from './seedData.js';
 import { logger } from './logger.js';
 
 dotenv.config();

@@ -94,9 +94,7 @@ Severity scale: **Critical** = exploitable now or causes data loss/outage · **H
 | Medium | Media files aren't deleted when a story or account is deleted (storage only grows) | Cost is small at launch | 2.7 |
 | Medium | Comment list fetches each author separately (N+1 requests) | Fine for under ~50 comments | 2.8 |
 | Low | Live reader counts are per instance | Cosmetic | — |
-| Low | `scratch/seed_data.js` wipes all posts if run by hand | Not wired to any npm script; excluded from the Docker image | delete when unused |
 | Low | Firebase project `blog-348b3` is a personal project | Should move into the production GCP project | 1.1 |
-| Low | `vercel.json` exists but Vercel can't run Socket.io | Ignore; Cloud Run is the target | — |
 
 ---
 

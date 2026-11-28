@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { HiMail, HiCheckCircle } from 'react-icons/hi';
+import { CONTACT_EMAIL } from '../utils/site';
 
 export default function NewsletterSubscribe() {
   const [email, setEmail] = useState('');
@@ -70,7 +72,8 @@ export default function NewsletterSubscribe() {
         {error && <p className='text-sm text-red-400 mt-4'>{error}</p>}
 
         <p className='text-xs text-slate-600 mt-6'>
-          By subscribing, you agree to our Privacy Policy. Unsubscribe anytime.
+          By subscribing, you agree to our{' '}
+          <Link to='/privacy' className='underline hover:text-slate-400'>Privacy Policy</Link>. To unsubscribe, email {CONTACT_EMAIL}.
         </p>
       </div>
     </section>

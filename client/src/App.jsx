@@ -26,6 +26,9 @@ const Chat = lazy(() => import('./pages/Chat'));
 const TripPage = lazy(() => import('./pages/TripPage'));
 const Community = lazy(() => import('./pages/Community'));
 const PlanReel = lazy(() => import('./pages/PlanReel'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 export default function App() {
   const dispatch = useDispatch();
@@ -68,6 +71,9 @@ export default function App() {
           <Route path='/plan-reel' element={<PlanReel />} />
           <Route path='/trip/:shareId' element={<TripPage />} />
           <Route path='/community' element={<Community />} />
+          <Route path='/privacy' element={<Privacy />} />
+          <Route path='/terms' element={<Terms />} />
+          <Route path='*' element={<NotFound />} />
         </Routes>
       </Suspense>
       <AIChatbot />

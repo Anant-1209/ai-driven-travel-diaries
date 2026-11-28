@@ -51,7 +51,7 @@ gcloud billing projects link PROJECT_ID --billing-account=BILLING_ACCOUNT_ID
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com storage.googleapis.com compute.googleapis.com monitoring.googleapis.com
 ```
-Add Firebase to **this same project** (Firebase console > Add project > pick `PROJECT_ID`). Enable Google sign-in. Then update `client/src/firebase.js` with the new web config and use `PROJECT_ID` as `FIREBASE_PROJECT_ID`.
+Add Firebase to **this same project** (Firebase console > Add project > pick `PROJECT_ID`). Enable Google sign-in. Register a Web app and copy its config into the `_FIREBASE_*` substitutions in `cloudbuild.yaml` (`_FIREBASE_PROJECT_ID` = `PROJECT_ID`). Use `PROJECT_ID` as the `FIREBASE_PROJECT_ID` secret too. Firebase Storage is **not** used (uploads go to the Cloud Storage bucket), so the Firebase Spark (free) plan is enough.
 
 ### 1.2 Budget alert (do this before anything costs money)
 ```bash

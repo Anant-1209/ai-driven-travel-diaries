@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BsInstagram, BsTwitterX, BsYoutube, BsLinkedin } from 'react-icons/bs';
+import { CONTACT_EMAIL } from '../utils/site';
 
 export default function FooterCom() {
   const currentYear = new Date().getFullYear();
@@ -28,27 +28,16 @@ export default function FooterCom() {
       title: 'Company',
       links: [
         { name: 'About Us', href: '/about' },
-        { name: 'Contact', href: '/about' },
-        { name: 'Write For Us', href: '/about' },
-        { name: 'Careers', href: '/about' },
+        { name: 'Community', href: '/community' },
       ],
     },
     {
       title: 'Legal',
       links: [
-        { name: 'Privacy Policy', href: '#' },
-        { name: 'Terms of Service', href: '#' },
-        { name: 'Cookie Policy', href: '#' },
-        { name: 'Accessibility', href: '#' },
+        { name: 'Privacy Policy', href: '/privacy' },
+        { name: 'Terms of Service', href: '/terms' },
       ],
     },
-  ];
-
-  const socialLinks = [
-    { icon: BsInstagram, href: '#', label: 'Instagram' },
-    { icon: BsTwitterX, href: '#', label: 'Twitter' },
-    { icon: BsYoutube, href: '#', label: 'YouTube' },
-    { icon: BsLinkedin, href: '#', label: 'LinkedIn' },
   ];
 
   return (
@@ -66,19 +55,9 @@ export default function FooterCom() {
             <p className='text-sm leading-relaxed mb-6'>
               Discover breathtaking destinations, AI-powered itineraries, and real stories from explorers across India.
             </p>
-            {/* Social Icons */}
-            <div className='flex gap-3'>
-              {socialLinks.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  aria-label={social.label}
-                  className='w-9 h-9 rounded-full border border-slate-700 flex items-center justify-center text-slate-400 hover:text-white hover:border-teal-500 hover:bg-teal-500/10 transition-all'
-                >
-                  <social.icon className='h-4 w-4' />
-                </a>
-              ))}
-            </div>
+            <a href={`mailto:${CONTACT_EMAIL}`} className='text-sm text-teal-400 hover:text-teal-300'>
+              {CONTACT_EMAIL}
+            </a>
           </div>
 
           {/* Link Columns */}
@@ -116,11 +95,9 @@ export default function FooterCom() {
             </p>
           </div>
           <div className='flex items-center gap-4 text-xs text-slate-600'>
-            <Link to='#' className='hover:text-slate-400 transition-colors'>Privacy</Link>
+            <Link to='/privacy' className='hover:text-slate-400 transition-colors'>Privacy</Link>
             <span>·</span>
-            <Link to='#' className='hover:text-slate-400 transition-colors'>Terms</Link>
-            <span>·</span>
-            <Link to='#' className='hover:text-slate-400 transition-colors'>Sitemap</Link>
+            <Link to='/terms' className='hover:text-slate-400 transition-colors'>Terms</Link>
           </div>
         </div>
       </div>
