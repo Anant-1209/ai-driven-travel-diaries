@@ -53,7 +53,7 @@ export default function FooterCom() {
               </span>
             </Link>
             <p className='text-sm leading-relaxed mb-6'>
-              Discover breathtaking destinations, AI-powered itineraries, and real stories from explorers across India.
+              Your Honest India Travel Guide. AI-powered itineraries, fair local prices, verified stays, and real stories from explorers across India.
             </p>
             <a href={`mailto:${CONTACT_EMAIL}`} className='text-sm text-teal-400 hover:text-teal-300'>
               {CONTACT_EMAIL}

@@ -24,8 +24,8 @@ export default function HeroSection() {
 
       {/* Content */}
       <div className='relative z-10 text-center text-white px-4 max-w-4xl mx-auto'>
-        <p className='text-sm sm:text-base tracking-[0.3em] uppercase font-medium mb-4 opacity-90 animate-fade-in-up'>
-          Discover · Explore · Experience
+        <p className='text-sm sm:text-base tracking-[0.3em] uppercase font-semibold mb-4 opacity-90 animate-fade-in-up text-teal-300'>
+          Honest India Travel Guide · Powered by AI
         </p>
         <h1 className='text-4xl sm:text-5xl md:text-7xl font-extrabold leading-tight mb-6 animate-fade-in-up animation-delay-200'>
           Explore India,
@@ -33,7 +33,7 @@ export default function HeroSection() {
           <span className='text-gradient'>One Diary at a Time</span>
         </h1>
         <p className='text-lg sm:text-xl text-white/80 mb-10 max-w-2xl mx-auto font-light animate-fade-in-up animation-delay-400'>
-          AI-powered itineraries, curated destinations, and real stories from explorers across the subcontinent.
+          Honest day-by-day itineraries, fair local prices, verified stays, and real stories from explorers across India.
         </p>
 
         {/* Search Bar */}
