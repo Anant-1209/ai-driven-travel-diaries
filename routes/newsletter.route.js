@@ -54,8 +54,9 @@ router.post(
 
     if (resendApiKey) {
       try {
+        const fromEmail = process.env.RESEND_FROM || 'Travel Diaries <newsletter@traveldiaries.live>';
         const batch = subscribers.map((sub) => ({
-          from: 'Travel Diaries <newsletter@traveldiaries.live>',
+          from: fromEmail,
           to: [sub.email],
           subject,
           html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:auto;padding:28px;color:#1e293b;line-height:1.6;">
