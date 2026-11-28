@@ -1,0 +1,53 @@
+# Render Blueprint: one free web service serves the React app, the API and Socket.io.
+# Values marked sync: false are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: travel-diaries
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    # NODE_ENV=production makes npm skip devDependencies, but the client build needs Vite.
+    buildCommand: npm ci && npm ci --prefix client --include=dev && npm run build --prefix client
+    startCommand: node index.js
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: LOG_REQUESTS
+        value: 'true'
+      - key: UPLOAD_MAX_MB
+        value: '30'
+      - key: AI_DAILY_LIMIT
+        value: '1500'
+      - key: MONGO_POOL_SIZE
+        value: '5'
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: VITE_FIREBASE_PROJECT_ID
+        sync: false
+      - key: VITE_FIREBASE_APP_ID
+        sync: false

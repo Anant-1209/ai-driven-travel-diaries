@@ -20,7 +20,7 @@ if (process.env.NODE_ENV === 'production') {
     process.exit(1);
   }
   if (!process.env.PUBLIC_URL) logger.warn('PUBLIC_URL is not set; link previews will use the request host');
-  if (storageDriver === 'local') logger.warn('GCS_BUCKET is not set; uploads are stored on local disk');
+  if (storageDriver === 'local') logger.warn('Neither GCS_BUCKET nor CLOUDINARY_URL is set; uploads are stored on local disk');
 }
 
 const port = process.env.PORT || 3000;

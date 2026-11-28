@@ -17,7 +17,7 @@ Travel Diaries is a professional, AI-powered travel platform inspired by modern 
 - **Frontend**: React, Tailwind CSS, Flowbite, Redux Toolkit.
 - **Backend**: Node.js, Express, MongoDB, Socket.io.
 - **AI Integration**: Google Gemini, xAI (Grok), Groq.
-- **Deployment**: one Docker image on Google Cloud Run (web app + API + live updates), media in Cloud Storage.
+- **Deployment**: one Node service serves the web app, API and live updates. Free start: Render (`render.yaml`) + MongoDB Atlas + Cloudinary. Scale-up: Google Cloud Run (`cloudbuild.yaml`, [docs/DEPLOY_GCP.md](docs/DEPLOY_GCP.md)).
 
 ## ▶️ Run locally
 Requires **Node 20 or 22** (Node 25+ breaks the Google/JWT libraries) and a MongoDB connection string.
