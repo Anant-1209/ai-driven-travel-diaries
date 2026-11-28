@@ -222,6 +222,34 @@ test('newsletter sign-up is real and does not reveal existing subscribers', asyn
   assert.equal(list.body.total, 1);
 });
 
+test('admin can broadcast newsletter to subscribers', async () => {
+  const admin = await ctx.createUser({ isAdmin: true });
+  const user = await ctx.createUser();
+
+  // Non-admin rejected
+  const nonAdmin = await request(ctx.app)
+    .post('/api/newsletter/send')
+    .set('Cookie', ctx.cookieFor(user))
+    .send({ subject: 'New Adventure', content: 'Explore our latest travel guides!' });
+  assert.equal(nonAdmin.status, 403);
+
+  // Validation rejects short content/subject
+  const invalid = await request(ctx.app)
+    .post('/api/newsletter/send')
+    .set('Cookie', ctx.cookieFor(admin))
+    .send({ subject: 'Hi', content: 'Short' });
+  assert.equal(invalid.status, 400);
+
+  // Successful broadcast to existing subscribers
+  const sendRes = await request(ctx.app)
+    .post('/api/newsletter/send')
+    .set('Cookie', ctx.cookieFor(admin))
+    .send({ subject: 'Winter in Manali', content: 'Check out our newly updated comprehensive itinerary for Manali.' });
+  assert.equal(sendRes.status, 200);
+  assert.equal(sendRes.body.success, true);
+  assert.equal(sendRes.body.sentCount >= 1, true);
+});
+
 test('link previews are not broken by $ characters in titles', async () => {
   const { renderWithMeta } = await import('../utils/socialMeta.js');
   const html = '<html><head><title>App</title></head><body>BODY</body></html>';

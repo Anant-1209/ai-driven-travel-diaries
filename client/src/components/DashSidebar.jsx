@@ -11,6 +11,7 @@ import {
   HiMap,
   HiOfficeBuilding,
   HiStar,
+  HiMail,
 } from 'react-icons/hi';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -132,6 +133,11 @@ export default function DashSidebar() {
               <Link to='/dashboard?tab=partners'>
                 <Sidebar.Item active={tab === 'partners'} icon={HiOfficeBuilding} as='div'>
                   Partners
+                </Sidebar.Item>
+              </Link>
+              <Link to='/dashboard?tab=newsletter'>
+                <Sidebar.Item active={tab === 'newsletter'} icon={HiMail} as='div'>
+                  Newsletter
                 </Sidebar.Item>
               </Link>
             </>
