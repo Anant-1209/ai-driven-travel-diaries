@@ -43,7 +43,7 @@ const findMeta = async ({ shareId, slug }) => {
     if (!trip) return null;
     const place = trip.placeSlug ? await Post.findOne({ slug: trip.placeSlug }).select('image').lean() : null;
     return {
-      title: `${trip.title} | Travel Diaries`,
+      title: `${trip.title} | TravelDiaries.live`,
       description: `${trip.days}-day ${trip.budget.toLowerCase()} trip plan for ${trip.destination}. Open the day-by-day itinerary.`,
       image: place?.image || DEFAULT_IMAGE,
     };
@@ -51,7 +51,7 @@ const findMeta = async ({ shareId, slug }) => {
   const post = await Post.findOne({ slug }).select('title content image').lean();
   if (!post) return null;
   return {
-    title: `${post.title} | Travel Diaries`,
+    title: `${post.title} | TravelDiaries.live`,
     description: post.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160),
     image: post.image,
   };
