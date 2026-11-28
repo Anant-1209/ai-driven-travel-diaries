@@ -94,7 +94,8 @@ printf '%s' 'https://traveldiaries.in'      | gcloud secrets create CLIENT_URL -
 printf '%s' 'https://traveldiaries.in'      | gcloud secrets create PUBLIC_URL --data-file=-
 printf '%s' 'GEMINI_KEY'                    | gcloud secrets create GEMINI_API_KEY --data-file=-
 printf '%s' 'GROQ_KEY'                      | gcloud secrets create GROQ_API_KEY --data-file=-
-# optional: XAI_API_KEY, REDIS_URL (add them to --set-secrets in cloudbuild.yaml)
+printf '%s' 'rediss://default:...@....upstash.io:6379' | gcloud secrets create REDIS_URL --data-file=-
+# optional: XAI_API_KEY (add it to --set-secrets in cloudbuild.yaml)
 ```
 Use `printf` (no trailing newline). A newline inside `JWT_SECRET` or `MONGO_URI` breaks the app.
 
@@ -131,7 +132,7 @@ Or connect a **Cloud Build trigger** to GitHub, so every push to `main` is teste
 
 ### 2.4 Redis (required before `max-instances` > 1 under real traffic)
 Without Redis, each instance has its own rate-limit counters and its own Socket.io rooms. Live comments and notifications only reach users connected to the same instance.
-- **Start:** Upstash Redis (serverless, `rediss://` URL, no VPC needed). Store it as secret `REDIS_URL` and add `REDIS_URL=REDIS_URL:latest` to `--set-secrets`.
+- **Start:** Upstash Redis (serverless, `rediss://` URL, no VPC needed). Store it as secret `REDIS_URL` (step 1.6); `cloudbuild.yaml` already passes it to Cloud Run.
 - **Later:** Memorystore for Redis + Direct VPC egress.
 - Test (gate 1.7): open two browsers, force them onto different instances, comment in one and see it appear live in the other.
 
