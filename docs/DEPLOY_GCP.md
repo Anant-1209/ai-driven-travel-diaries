@@ -51,7 +51,7 @@ gcloud billing projects link PROJECT_ID --billing-account=BILLING_ACCOUNT_ID
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   secretmanager.googleapis.com storage.googleapis.com compute.googleapis.com monitoring.googleapis.com
 ```
-Add Firebase to **this same project** (Firebase console > Add project > pick `PROJECT_ID`). Enable Google sign-in. Then update `client/src/firebase.js` with the new web config and use `PROJECT_ID` as `FIREBASE_PROJECT_ID`.
+Add Firebase to **this same project** (Firebase console > Add project > pick `PROJECT_ID`). Enable Google sign-in. Register a Web app and copy its config into the `_FIREBASE_*` substitutions in `cloudbuild.yaml` (`_FIREBASE_PROJECT_ID` = `PROJECT_ID`). Use `PROJECT_ID` as the `FIREBASE_PROJECT_ID` secret too. Firebase Storage is **not** used (uploads go to the Cloud Storage bucket), so the Firebase Spark (free) plan is enough.
 
 ### 1.2 Budget alert (do this before anything costs money)
 ```bash
@@ -94,7 +94,8 @@ printf '%s' 'https://traveldiaries.in'      | gcloud secrets create CLIENT_URL -
 printf '%s' 'https://traveldiaries.in'      | gcloud secrets create PUBLIC_URL --data-file=-
 printf '%s' 'GEMINI_KEY'                    | gcloud secrets create GEMINI_API_KEY --data-file=-
 printf '%s' 'GROQ_KEY'                      | gcloud secrets create GROQ_API_KEY --data-file=-
-# optional: XAI_API_KEY, REDIS_URL (add them to --set-secrets in cloudbuild.yaml)
+printf '%s' 'rediss://default:...@....upstash.io:6379' | gcloud secrets create REDIS_URL --data-file=-
+# optional: XAI_API_KEY (add it to --set-secrets in cloudbuild.yaml)
 ```
 Use `printf` (no trailing newline). A newline inside `JWT_SECRET` or `MONGO_URI` breaks the app.
 
@@ -108,7 +109,7 @@ git clone https://github.com/<you>/<repo>.git && cd <repo>/ai-driven-travel-diar
 gcloud builds submit --config cloudbuild.yaml \
   --substitutions=SHORT_SHA=$(git rev-parse --short HEAD),_SERVICE=travel-diaries-staging,_MIN_INSTANCES=0,_MAX_INSTANCES=2
 ```
-Staging should use its **own database and bucket**. Create `MONGO_URI` for staging under a different secret name, or use a separate project.
+Staging should use its **own database, bucket, Redis and JWT secret**. Create secrets `MONGO_URI_STAGING`, `JWT_SECRET_STAGING`, `CLIENT_URL_STAGING`, `PUBLIC_URL_STAGING`, `REDIS_URL_STAGING` and bucket `gs://PROJECT_ID-travel-diaries-media-staging`, then add `,_SECRET_SUFFIX=_STAGING,_BUCKET_SUFFIX=-staging` to the substitutions above.
 
 ### 2.2 Production
 ```bash
@@ -131,7 +132,7 @@ Or connect a **Cloud Build trigger** to GitHub, so every push to `main` is teste
 
 ### 2.4 Redis (required before `max-instances` > 1 under real traffic)
 Without Redis, each instance has its own rate-limit counters and its own Socket.io rooms. Live comments and notifications only reach users connected to the same instance.
-- **Start:** Upstash Redis (serverless, `rediss://` URL, no VPC needed). Store it as secret `REDIS_URL` and add `REDIS_URL=REDIS_URL:latest` to `--set-secrets`.
+- **Start:** Upstash Redis (serverless, `rediss://` URL, no VPC needed). Store it as secret `REDIS_URL` (step 1.6); `cloudbuild.yaml` already passes it to Cloud Run.
 - **Later:** Memorystore for Redis + Direct VPC egress.
 - Test (gate 1.7): open two browsers, force them onto different instances, comment in one and see it appear live in the other.
 
@@ -162,6 +163,7 @@ Then lock the service so nobody can bypass the load balancer:
 gcloud run services update travel-diaries --region=asia-south1 \
   --ingress=internal-and-cloud-load-balancing --update-env-vars=TRUST_PROXY_HOPS=2
 ```
+Also change `_TRUST_PROXY_HOPS` to `'2'` in `cloudbuild.yaml` (or in the trigger), otherwise the next deploy resets it to 1.
 Add `traveldiaries.in` to **Firebase Auth > Settings > Authorized domains**.
 
 ### 3.1 Cloud Armor (edge protection)

@@ -8,7 +8,19 @@ substitutions:
   _REPO: travel-diaries
   _MIN_INSTANCES: '1'
   _MAX_INSTANCES: '10'
+  # 1 on the *.run.app URL; 2 once traffic comes through the Google load balancer (docs/DEPLOY_GCP.md step 3)
+  _TRUST_PROXY_HOPS: '1'
+  # Staging: _SERVICE=travel-diaries-staging,_SECRET_SUFFIX=_STAGING,_BUCKET_SUFFIX=-staging (own DB, bucket, Redis, JWT)
+  _SECRET_SUFFIX: ''
+  _BUCKET_SUFFIX: ''
   _VITE_MAP_TILE_URL: ''
+  _VITE_MAP_ATTRIBUTION: ''
+  # Firebase web app config (Firebase console > Project settings > Your apps). Public values, not secrets.
+  _FIREBASE_API_KEY: ''
+  _FIREBASE_AUTH_DOMAIN: ''
+  _FIREBASE_PROJECT_ID: ''
+  _FIREBASE_APP_ID: ''
+  _FIREBASE_MEASUREMENT_ID: ''
 
 options:
   logging: CLOUD_LOGGING_ONLY
@@ -27,6 +39,18 @@ steps:
       - Dockerfile.prod
       - --build-arg
       - VITE_MAP_TILE_URL=${_VITE_MAP_TILE_URL}
+      - --build-arg
+      - VITE_MAP_ATTRIBUTION=${_VITE_MAP_ATTRIBUTION}
+      - --build-arg
+      - VITE_FIREBASE_API_KEY=${_FIREBASE_API_KEY}
+      - --build-arg
+      - VITE_FIREBASE_AUTH_DOMAIN=${_FIREBASE_AUTH_DOMAIN}
+      - --build-arg
+      - VITE_FIREBASE_PROJECT_ID=${_FIREBASE_PROJECT_ID}
+      - --build-arg
+      - VITE_FIREBASE_APP_ID=${_FIREBASE_APP_ID}
+      - --build-arg
+      - VITE_FIREBASE_MEASUREMENT_ID=${_FIREBASE_MEASUREMENT_ID}
       - -t
       - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA
       - -t
@@ -58,8 +82,8 @@ steps:
       - --timeout=3600
       - --session-affinity
       - --cpu-boost
-      - --set-env-vars=NODE_ENV=production,TRUST_PROXY_HOPS=1,LOG_REQUESTS=false,GCS_BUCKET=$PROJECT_ID-travel-diaries-media
-      - --set-secrets=MONGO_URI=MONGO_URI:latest,JWT_SECRET=JWT_SECRET:latest,FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID:latest,CLIENT_URL=CLIENT_URL:latest,PUBLIC_URL=PUBLIC_URL:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest,GROQ_API_KEY=GROQ_API_KEY:latest
+      - --set-env-vars=NODE_ENV=production,TRUST_PROXY_HOPS=${_TRUST_PROXY_HOPS},LOG_REQUESTS=false,GCS_BUCKET=$PROJECT_ID-travel-diaries-media${_BUCKET_SUFFIX}
+      - --set-secrets=MONGO_URI=MONGO_URI${_SECRET_SUFFIX}:latest,JWT_SECRET=JWT_SECRET${_SECRET_SUFFIX}:latest,FIREBASE_PROJECT_ID=FIREBASE_PROJECT_ID:latest,CLIENT_URL=CLIENT_URL${_SECRET_SUFFIX}:latest,PUBLIC_URL=PUBLIC_URL${_SECRET_SUFFIX}:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest,GROQ_API_KEY=GROQ_API_KEY:latest,REDIS_URL=REDIS_URL${_SECRET_SUFFIX}:latest
 
 images:
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$SHORT_SHA

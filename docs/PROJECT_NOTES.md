@@ -13,7 +13,7 @@ Last updated: 2026-11-26 (production-readiness pass, branch `feat/production-rea
 - Backend: Node.js + Express 4, MongoDB Atlas (Mongoose), Socket.io, multer (local disk uploads), node-cache, Zod, helmet, rate-limit, winston.
 - AI: Gemini -> Groq -> xAI fallback chain.
 - Auth: email/password (bcrypt + JWT cookie) + Google via Firebase.
-- Deploy: Docker Compose (nginx frontend + node backend). `vercel.json` exists but won't work (Socket.io + disk uploads).
+- Deploy: Docker Compose (nginx frontend + node backend).
 
 ## 3. Completed so far (existing in repo)
 - [x] 30 seeded Indian destinations with coordinates, waypoints, season, permits, budget (INR), nearest hubs.

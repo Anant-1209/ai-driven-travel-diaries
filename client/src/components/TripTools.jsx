@@ -108,7 +108,7 @@ export function TripChecklist({ trip, onUpdate }) {
   );
 }
 
-export function TripFeedback({ trip, onSubmitted }) {
+export function TripFeedback({ trip, onSubmitted, expenses = [] }) {
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [transportEasy, setTransportEasy] = useState(null);
@@ -231,20 +231,30 @@ export function TripFeedback({ trip, onSubmitted }) {
               What did you pay? (optional, builds the fair-price guide for the next traveler)
             </summary>
             <div className='grid sm:grid-cols-2 gap-3 mt-3'>
-              {PRICE_ITEMS.map((p) => (
-                <label key={p.value} className='flex items-center justify-between gap-2 text-sm'>
-                  <span>{p.label}</span>
-                  <input
-                    type='number'
-                    min={1}
-                    max={500000}
-                    placeholder='₹'
-                    value={prices[p.value] ?? ''}
-                    onChange={(e) => setPrices({ ...prices, [p.value]: e.target.value })}
-                    className='w-28 rounded-lg border-slate-300 dark:bg-slate-800 dark:border-slate-600 text-sm'
-                  />
-                </label>
-              ))}
+              {PRICE_ITEMS.map((p) => {
+                const logged = expenses.filter((e) => e.item === p.value);
+                return (
+                  <label key={p.value} className='flex items-center justify-between gap-2 text-sm'>
+                    <span>
+                      {p.label}
+                      {logged.length > 0 && (
+                        <span className='block text-xs text-slate-500'>
+                          You logged {logged.map((e) => `₹${e.amountINR.toLocaleString('en-IN')}`).join(', ')}
+                        </span>
+                      )}
+                    </span>
+                    <input
+                      type='number'
+                      min={1}
+                      max={500000}
+                      placeholder='₹'
+                      value={prices[p.value] ?? ''}
+                      onChange={(e) => setPrices({ ...prices, [p.value]: e.target.value })}
+                      className='w-28 rounded-lg border-slate-300 dark:bg-slate-800 dark:border-slate-600 text-sm'
+                    />
+                  </label>
+                );
+              })}
             </div>
           </details>
           {error && <p className='text-sm text-red-600'>{error}</p>}

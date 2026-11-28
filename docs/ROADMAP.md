@@ -13,6 +13,8 @@ Legend: Owner = who does it (Dev, Founder, Local partner) · Gate = tests that m
 | 0.2 ✅ | Remove vulnerable/unused packages | `npm audit --omit=dev` (backend) → 0 vulnerabilities |
 | 0.3 ✅ | Cloud Run–ready image, health probes, graceful shutdown, JSON logs, GCS uploads, Redis option | `cd client && npm run build` succeeds; `docker build -f Dockerfile.prod .` succeeds (run this on your personal laptop) |
 | 0.4 ✅ | CI (`.github/workflows/ci.yml`), Cloud Build (`cloudbuild.yaml`), load test (`loadtest/k6-browse.js`) | The first GitHub push shows CI green |
+| 0.7 ✅ | **Plan this reel**: caption/YouTube title → named places (AI output cross-checked against the text), matched to guides and route stops, grouped into areas, realistic days, one-tap plan with must-see places | `test/reel.test.js` (7 tests). Manual: paste "Pahalgam ➜ Betaab Valley ➜ Gulmarg ➜ Doodhpathri"; expect 2 areas, a distance warning, Doodhpathri "Not verified yet" |
+| 0.6 ✅ | **Group expense splitter** (members without accounts, split per expense, fewest-payments settlement, WhatsApp summary, private to the owner) and **"Am I being overcharged?"** price check | `test/expenses.test.js` (4 tests). Manual: add 3 people and 3 expenses; check the totals and the WhatsApp text |
 | 0.5 ✅ | **Traveler features:** smart planner (who's going, pace, interests, date, origin) built on verified facts with a "Verified before you go" panel; **fair-price guide** from post-trip price reports; **live travel alerts** that travelers confirm or dispute and that expire on their own; season check; checklist per traveler type | `test/planner.test.js` (9 tests). Manual: plan Gulmarg as "Family with elders" in July and check the panel shows the out-of-season warning, any live alerts and fair prices |
 
 ---

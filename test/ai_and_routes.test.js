@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert';
-import { posts } from '../scratch/seed_data_list.js';
+import { posts } from '../utils/seedData.js';
 import { createPostSchema } from '../validations/post.validation.js';
 import { signupSchema } from '../validations/auth.validation.js';
 import { chatAssistantService, summarizeBlogService, getTransitGuideService } from '../services/ai.service.js';

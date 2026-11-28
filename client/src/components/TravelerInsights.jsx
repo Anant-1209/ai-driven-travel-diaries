@@ -2,7 +2,67 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatINR, timeAgo } from '../utils/travelData';
 
-export function FairPriceTable({ prices }) {
+const VERDICT_STYLE = {
+  fair: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200',
+  high: 'bg-red-100 text-red-900 dark:bg-red-900/30 dark:text-red-200',
+  low: 'bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200',
+  unknown: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+};
+
+function PriceCheck({ placeSlug, prices }) {
+  const [item, setItem] = useState(prices[0].item);
+  const [amount, setAmount] = useState('');
+  const [result, setResult] = useState(null);
+
+  const check = async (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams({ place: placeSlug, item, amount });
+    const res = await fetch(`/api/trip/price-check?${params}`);
+    setResult(res.ok ? await res.json() : { verdict: 'unknown', message: 'Could not check this price right now.' });
+  };
+
+  return (
+    <form onSubmit={check} className='mt-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800'>
+      <p className='font-semibold text-sm'>Got a quote? Check if it&apos;s fair</p>
+      <div className='flex flex-wrap gap-2 mt-2'>
+        <select
+          value={item}
+          onChange={(e) => setItem(e.target.value)}
+          className='rounded-lg border-slate-300 dark:bg-slate-900 dark:border-slate-600 text-sm'
+        >
+          {prices.map((p) => (
+            <option key={p.item} value={p.item}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+        <input
+          type='number'
+          min={1}
+          required
+          placeholder='Quoted ₹'
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className='w-32 rounded-lg border-slate-300 dark:bg-slate-900 dark:border-slate-600 text-sm'
+        />
+        <button type='submit' className='px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold'>
+          Check
+        </button>
+      </div>
+      {result && (
+        <p className={`mt-3 p-3 rounded-xl text-sm ${VERDICT_STYLE[result.verdict]}`}>
+          <span className='font-semibold'>
+            {{ fair: '✅ Fair price.', high: '⚠️ Too high.', low: '🤔 Unusually low.', unknown: '' }[result.verdict]}
+          </span>{' '}
+          {result.message}
+          {result.low && ` Travelers paid ${formatINR(result.low)} - ${formatINR(result.high)}.`}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function FairPriceTable({ prices, placeSlug }) {
   if (!prices?.length) return null;
   return (
     <div className='mt-6'>
@@ -36,6 +96,7 @@ export function FairPriceTable({ prices }) {
           </tbody>
         </table>
       </div>
+      {placeSlug && <PriceCheck placeSlug={placeSlug} prices={prices} />}
     </div>
   );
 }
@@ -95,7 +156,7 @@ export default function TravelerInsights({ placeSlug, placeName }) {
           </div>
         ))}
       </div>
-      <FairPriceTable prices={insights.fairPrices} />
+      <FairPriceTable prices={insights.fairPrices} placeSlug={placeSlug} />
       {insights.tips.length > 0 && (
         <ul className='mt-6 space-y-3'>
           {insights.tips.map((tip, index) => (

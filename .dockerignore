@@ -15,4 +15,3 @@ docs
 loadtest
 *.bundle
 *.log
-scratch/seed_data.js
