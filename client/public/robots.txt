@@ -4,3 +4,5 @@ Disallow: /dashboard
 Disallow: /chat
 Disallow: /create-post
 Disallow: /update-post/
+
+Sitemap: https://traveldiaries.live/sitemap.xml

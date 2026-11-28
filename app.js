@@ -25,6 +25,7 @@ import { getAllowedOrigins } from './utils/origins.js';
 import { socialPreview } from './utils/socialMeta.js';
 import { serveUploads } from './services/storage.service.js';
 import { logger } from './utils/logger.js';
+import Post from './models/post.model.js';
 
 // Third-party hosts the web app needs: Firebase sign-in, Google Fonts, map tiles and remote images.
 const contentSecurityPolicy = {
@@ -105,6 +106,58 @@ export const createApp = () => {
   app.use('/api/newsletter', newsletterRoutes);
   app.use('/api/advisory', advisoryRoutes);
   app.use('/api', (req, res, next) => next(errorHandler(404, 'API route not found')));
+
+  // Dynamic sitemap for Google Search Console and web crawlers
+  app.get('/sitemap.xml', async (req, res) => {
+    try {
+      const baseUrl = (process.env.PUBLIC_URL || 'https://traveldiaries.live').replace(/\/+$/, '');
+      const posts = await Post.find({}).select('slug updatedAt').lean();
+
+      const staticPages = [
+        { url: '/', changefreq: 'daily', priority: '1.0' },
+        { url: '/destinations', changefreq: 'weekly', priority: '0.9' },
+        { url: '/ai-planner', changefreq: 'weekly', priority: '0.9' },
+        { url: '/plan-reel', changefreq: 'weekly', priority: '0.8' },
+        { url: '/community', changefreq: 'daily', priority: '0.8' },
+        { url: '/about', changefreq: 'monthly', priority: '0.5' },
+        { url: '/privacy', changefreq: 'monthly', priority: '0.3' },
+        { url: '/terms', changefreq: 'monthly', priority: '0.3' },
+      ];
+
+      const postUrls = posts
+        .filter((p) => p && p.slug)
+        .map(
+          (p) => `  <url>
+    <loc>${baseUrl}/post/${encodeURIComponent(p.slug)}</loc>
+    <lastmod>${p.updatedAt ? new Date(p.updatedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`
+        )
+        .join('\n');
+
+      const staticUrls = staticPages
+        .map(
+          (page) => `  <url>
+    <loc>${baseUrl}${page.url}</loc>
+    <changefreq>${page.changefreq}</changefreq>
+    <priority>${page.priority}</priority>
+  </url>`
+        )
+        .join('\n');
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${staticUrls}
+${postUrls}
+</urlset>`;
+
+      res.set('Content-Type', 'application/xml');
+      res.send(xml);
+    } catch {
+      res.status(500).end();
+    }
+  });
 
   app.use('/uploads', serveUploads());
   app.get(['/trip/:shareId', '/post/:slug'], socialPreview(path.join(clientDist, 'index.html')));
