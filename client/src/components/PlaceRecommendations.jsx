@@ -95,9 +95,35 @@ const LANDMARK_PHOTOS = {
   'kamadgiri': 'https://images.unsplash.com/photo-1627894483216-2138af692e32?auto=format&fit=crop&q=80&w=800',
   'gupt godavari': 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&q=80&w=800',
   'hanuman dhara': 'https://images.unsplash.com/photo-1627894483216-2138af692e32?auto=format&fit=crop&q=80&w=800',
+
+  // Rameshwaram
+  'ramanathaswamy': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Ramanathaswamy_temple7.JPG/1280px-Ramanathaswamy_temple7.JPG',
+  '22 kunds': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Ramanathaswamy_temple7.JPG/1280px-Ramanathaswamy_temple7.JPG',
+  'holy water tanks': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Ramanathaswamy_temple7.JPG/1280px-Ramanathaswamy_temple7.JPG',
+  'theertham': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800',
+  'agni theertham': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800',
+  'dhanushkodi': 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Final_Dhanush_002.jpg',
+  'dhanushkodi ruins': 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Final_Dhanush_002.jpg',
+  'pamban': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Pamban_Bridge_Train_Passing.jpg/1280px-Pamban_Bridge_Train_Passing.jpg',
+  'pamban bridge': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Pamban_Bridge_Train_Passing.jpg/1280px-Pamban_Bridge_Train_Passing.jpg',
+  'kalam memorial': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Salar_Jung_Museum_01.jpg/1280px-Salar_Jung_Museum_01.jpg',
+  'kalam': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Salar_Jung_Museum_01.jpg/1280px-Salar_Jung_Museum_01.jpg',
+
+  // Varkala
+  'varkala cliff': 'https://upload.wikimedia.org/wikipedia/commons/4/49/Varkala_Beach%2C_Varkala%2C_Kerala.jpg',
+  'papanasam': 'https://upload.wikimedia.org/wikipedia/commons/4/49/Varkala_Beach%2C_Varkala%2C_Kerala.jpg',
+  'papanasam beach': 'https://upload.wikimedia.org/wikipedia/commons/4/49/Varkala_Beach%2C_Varkala%2C_Kerala.jpg',
+  'varkala main beach': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800',
+  'agasthyaswami': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Janardhana_swamy_temple.jpg/1280px-Janardhana_swamy_temple.jpg',
+  'janardhana': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Janardhana_swamy_temple.jpg/1280px-Janardhana_swamy_temple.jpg',
+  'janardana': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Janardhana_swamy_temple.jpg/1280px-Janardhana_swamy_temple.jpg',
+  'ayurveda': 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=800',
+  'varkala town': 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&q=80&w=800',
+  'sunset point on cliffs': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Varkala_beach_from_above.jpg/1280px-Varkala_beach_from_above.jpg',
+  'sunset point': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Varkala_beach_from_above.jpg/1280px-Varkala_beach_from_above.jpg',
 };
 
-const DEFAULT_LANDMARK_PHOTO = 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&q=80&w=800';
+const DEFAULT_LANDMARK_PHOTO = 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800';
 
 // Distinct category-specific landmark photographs (scenic, architectural, NO humans or faces)
 const CATEGORY_LANDMARK_PHOTOS = {
@@ -169,6 +195,7 @@ function getLandmarkImage(name, explicitImage, destinationImage, idx = 0) {
       explicitImage.includes('photo-1488646953014-85cb44e25828') ||
       explicitImage.includes('photo-1524492412937-b28074a5d7da') ||
       explicitImage.includes('photo-1509316975850-ff9c5deb0cd9') ||
+      explicitImage.includes('photo-1561361513-2d000a50f0dc') ||
       explicitImage.includes('Shiba_Kokan') ||
       explicitImage.includes('Portrait_of_Shiba_Kokan') ||
       explicitImage.includes('Kashmiri_cuisine') ||
@@ -184,6 +211,17 @@ function getLandmarkImage(name, explicitImage, destinationImage, idx = 0) {
     if (cleanName.includes(key) || key.includes(cleanName)) {
       return url;
     }
+  }
+
+  // If destination has its own clean authentic image, use it rather than falling back to North Indian forts
+  if (
+    destinationImage &&
+    typeof destinationImage === 'string' &&
+    destinationImage.trim() !== '' &&
+    !destinationImage.includes('photo-1477587458883-47145ed94245') &&
+    !destinationImage.includes('photo-1561361513-2d000a50f0dc')
+  ) {
+    return destinationImage;
   }
 
   // Instead of duplicating destinationImage across all cards, use distinct category-specific landmark photo
@@ -253,23 +291,20 @@ export default function PlaceRecommendations({ post }) {
     });
   });
 
-  // If there are fewer than 4 waypoints, complement with highlights
-  if (places.length < 4 && highlights.length > 0) {
+  // Only complement with highlights if the post has NO waypoints at all (avoids repeating waypoints as highlight duplicates)
+  if (places.length === 0 && highlights.length > 0) {
     highlights.forEach((hl, idx) => {
-      if (!places.some(p => p.name.toLowerCase().includes(hl.toLowerCase()))) {
-        const offset = places.length;
-        places.push({
-          id: `hl-${idx}`,
-          name: hl,
-          category: 'Recommended Highlight',
-          description: `One of the top-rated traveler attractions in ${destinationTitle}.`,
-          timing: '9:00 AM – 6:00 PM',
-          entryFee: 'Standard Entry',
-          insiderTip: getDistinctInsiderTip(hl, '', offset),
-          image: getLandmarkImage(hl, '', destinationImage, offset),
-          rating: '4.8',
-        });
-      }
+      places.push({
+        id: `hl-${idx}`,
+        name: hl,
+        category: 'Recommended Highlight',
+        description: `One of the top-rated traveler attractions in ${destinationTitle}.`,
+        timing: '9:00 AM – 6:00 PM',
+        entryFee: 'Standard Entry',
+        insiderTip: getDistinctInsiderTip(hl, '', idx),
+        image: getLandmarkImage(hl, '', destinationImage, idx),
+        rating: '4.8',
+      });
     });
   }
 

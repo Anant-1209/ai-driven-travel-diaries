@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import PostCard from '../components/PostCard';
 import { Spinner, TextInput } from 'flowbite-react';
 import { AiOutlineSearch } from 'react-icons/ai';
@@ -36,6 +37,7 @@ const HERO_DESTINATIONS = [
 ];
 
 export default function Destinations() {
+  const { currentUser } = useSelector((state) => state.user);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -237,7 +239,11 @@ export default function Destinations() {
                   const res = await fetch('/api/newsletter/subscribe', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email: subEmail.trim(), source: 'destinations' }),
+                    body: JSON.stringify({
+                      email: subEmail.trim(),
+                      name: currentUser?.username || '',
+                      source: 'destinations'
+                    }),
                   });
                   const data = await res.json().catch(() => ({}));
                   if (res.ok) {

@@ -220,6 +220,15 @@ test('newsletter sign-up is real and does not reveal existing subscribers', asyn
   const admin = await ctx.createUser({ isAdmin: true });
   const list = await request(ctx.app).get('/api/newsletter').set('Cookie', ctx.cookieFor(admin));
   assert.equal(list.body.total, 1);
+
+  // Unsubscribe
+  const unsub = await request(ctx.app).post('/api/newsletter/unsubscribe').send({ email: 'fan@example.com' });
+  assert.equal(unsub.status, 200);
+  assert.equal(await Subscriber.countDocuments({ email: 'fan@example.com', unsubscribedAt: null }), 0);
+
+  // Re-subscribe
+  await request(ctx.app).post('/api/newsletter/subscribe').send({ email: 'fan@example.com', name: 'Fan' });
+  assert.equal(await Subscriber.countDocuments({ email: 'fan@example.com', unsubscribedAt: null }), 1);
 });
 
 test('admin can broadcast newsletter to subscribers', async () => {

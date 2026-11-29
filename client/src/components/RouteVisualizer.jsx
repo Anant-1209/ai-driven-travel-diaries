@@ -531,8 +531,11 @@ export default function RouteVisualizer({ post }) {
   const [transitData, setTransitData] = useState(null);
   const [loadingTransit, setLoadingTransit] = useState(false);
   const [transitError, setTransitError] = useState(null);
+  const [selectedDayFilter, setSelectedDayFilter] = useState('all');
 
   const waypoints = post?.waypoints && post.waypoints.length > 0 ? post.waypoints : [];
+  const availableDays = Array.from(new Set(waypoints.map((w) => w.day || 1))).sort((a, b) => a - b);
+  const totalDays = availableDays.length > 0 ? Math.max(...availableDays) : 3;
   const coords = post?.coordinates?.lat && post?.coordinates?.lng
     ? [post.coordinates.lat, post.coordinates.lng]
     : [20.5937, 78.9629];
@@ -611,16 +614,15 @@ export default function RouteVisualizer({ post }) {
         scrollWheelZoom: false,
       });
 
-      // Use CartoDB Voyager tiles (fast CDN, clean travel map styling, free, reliable, never 403-blocked)
+      // Use Esri World Street Map tiles (high performance, clean terrain/road detail, 100% free, no API key required)
       L.tileLayer(
         import.meta.env.VITE_MAP_TILE_URL ||
-          'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
         {
           attribution:
             import.meta.env.VITE_MAP_ATTRIBUTION ||
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-          subdomains: 'abcd',
-          maxZoom: 19,
+            'Tiles &copy; Esri &mdash; Source: Esri, USGS, TomTom',
+          maxZoom: 18,
         }
       ).addTo(map);
 
@@ -1334,7 +1336,7 @@ View full itinerary at: ${window.location.href}`;
                 : 'bg-white/15 hover:bg-white/25 text-white'
             }`}
           >
-            <HiViewList className='w-4 h-4' /> 📅 3-Day Plan
+            <HiViewList className='w-4 h-4' /> 📅 {totalDays}-Day Plan
           </button>
 
           <button
@@ -1424,8 +1426,45 @@ View full itinerary at: ${window.location.href}`;
             </div>
           </div>
 
+          {/* Day Filter Pills & Selector */}
+          {availableDays.length > 1 && (
+            <div className='flex flex-wrap items-center gap-2 mb-6 pb-4 border-b border-slate-200 dark:border-slate-800'>
+              <span className='text-xs font-bold text-slate-500 uppercase tracking-wider mr-1'>
+                Select Day:
+              </span>
+              <button
+                onClick={() => setSelectedDayFilter('all')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                  selectedDayFilter === 'all'
+                    ? 'bg-teal-600 text-white shadow-sm'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-300'
+                }`}
+              >
+                All Days ({waypoints.length} stops)
+              </button>
+              {availableDays.map((d) => {
+                const count = waypoints.filter((w) => (w.day || 1) === d).length;
+                return (
+                  <button
+                    key={d}
+                    onClick={() => setSelectedDayFilter(String(d))}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      selectedDayFilter === String(d)
+                        ? 'bg-teal-600 text-white shadow-sm'
+                        : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-300'
+                    }`}
+                  >
+                    Day {d} ({count} {count === 1 ? 'stop' : 'stops'})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className='space-y-5'>
-            {waypoints.map((wp, idx) => (
+            {waypoints
+              .filter((wp) => selectedDayFilter === 'all' || (wp.day || 1) === Number(selectedDayFilter))
+              .map((wp, idx) => (
               <div
                 key={idx}
                 className='bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm hover:border-teal-400 transition-all flex flex-col sm:flex-row gap-5 items-start'
@@ -1740,14 +1779,14 @@ View full itinerary at: ${window.location.href}`;
               </div>
 
               <div className='flex flex-wrap items-center gap-2'>
-                {['Pune', 'Mumbai', 'Delhi', 'Bengaluru', 'Ahmedabad', 'Kolkata'].map((city) => (
+                {['Pune', 'Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata', 'Ahmedabad', 'Jaipur', 'Lucknow', 'Chandigarh', 'Kochi'].map((city) => (
                   <button
                     key={city}
                     onClick={() => fetchTransit(city)}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                       originCity.toLowerCase() === city.toLowerCase()
                         ? 'bg-teal-600 text-white shadow-md'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-teal-100'
+                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-teal-100 dark:hover:bg-slate-600'
                     }`}
                   >
                     {city}
@@ -1755,6 +1794,36 @@ View full itinerary at: ${window.location.href}`;
                 ))}
               </div>
             </div>
+
+            {/* Custom Origin City Input Form */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (customOriginInput.trim()) {
+                  fetchTransit(customOriginInput.trim());
+                }
+              }}
+              className='mt-4 pt-4 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center gap-3'
+            >
+              <span className='text-xs font-medium text-slate-500 dark:text-slate-400'>
+                Don't see your city above?
+              </span>
+              <div className='flex items-center gap-2 flex-1 max-w-sm'>
+                <input
+                  type='text'
+                  value={customOriginInput}
+                  onChange={(e) => setCustomOriginInput(e.target.value)}
+                  placeholder='Type your starting city (e.g. Surat, Indore, Nagpur, Goa)...'
+                  className='w-full px-3.5 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500'
+                />
+                <button
+                  type='submit'
+                  className='px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow transition-colors whitespace-nowrap'
+                >
+                  Find Routes
+                </button>
+              </div>
+            </form>
           </div>
 
           {/* Transit Loading State */}

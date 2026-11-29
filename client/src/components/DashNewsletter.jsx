@@ -12,6 +12,11 @@ export default function DashNewsletter() {
   const [statusMessage, setStatusMessage] = useState(null);
   const [statusType, setStatusType] = useState('success');
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [composerMode, setComposerMode] = useState('broadcast'); // 'broadcast' | 'individual'
+  const [individualEmail, setIndividualEmail] = useState('');
+  const [individualSubject, setIndividualSubject] = useState('');
+  const [individualContent, setIndividualContent] = useState('');
+  const [sendingIndividual, setSendingIndividual] = useState(false);
 
   useEffect(() => {
     const fetchSubscribers = async () => {
@@ -66,6 +71,45 @@ export default function DashNewsletter() {
     }
   };
 
+  const handleSendIndividual = async (e) => {
+    e.preventDefault();
+    if (!individualEmail.trim() || !individualSubject.trim() || !individualContent.trim()) {
+      setStatusMessage('Please fill in recipient email, subject, and content.');
+      setStatusType('failure');
+      return;
+    }
+
+    try {
+      setSendingIndividual(true);
+      setStatusMessage(null);
+      const res = await fetch('/api/newsletter/send-individual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recipientEmail: individualEmail.trim(),
+          subject: individualSubject.trim(),
+          content: individualContent.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setStatusMessage(data.message || `Official email successfully sent to ${individualEmail}!`);
+        setStatusType('success');
+        setIndividualEmail('');
+        setIndividualSubject('');
+        setIndividualContent('');
+      } else {
+        setStatusMessage(data.message || 'Failed to send individual email.');
+        setStatusType('failure');
+      }
+    } catch (err) {
+      setStatusMessage(err.message || 'Error dispatching individual email.');
+      setStatusType('failure');
+    } finally {
+      setSendingIndividual(false);
+    }
+  };
+
   return (
     <div className='p-4 md:p-8 w-full max-w-5xl mx-auto'>
       <div className='flex items-center gap-3 mb-6'>
@@ -111,49 +155,131 @@ export default function DashNewsletter() {
         </div>
       </div>
 
-      {/* Composer Section */}
+      {/* Composer Section with Mode Toggle */}
       <div className='bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-6 shadow-sm mb-8'>
-        <h2 className='text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2'>
-          <HiPaperAirplane className='w-5 h-5 text-teal-600 rotate-45' /> Compose Broadcast
-        </h2>
-        
-        <div className='space-y-4'>
-          <div>
-            <label className='block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5'>
-              Subject Line
-            </label>
-            <TextInput
-              placeholder='e.g. 5 Hidden Winter Spots in Himachal 🏔️'
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              required
-            />
-          </div>
+        <div className='flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100 dark:border-slate-700'>
+          <h2 className='text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2'>
+            <HiPaperAirplane className='w-5 h-5 text-teal-600 rotate-45' />
+            {composerMode === 'broadcast' ? 'Broadcast Newsletter' : 'Send Official Direct Email'}
+          </h2>
 
-          <div>
-            <label className='block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5'>
-              Message Body
-            </label>
-            <Textarea
-              rows={6}
-              placeholder='Hello travelers! Today we explore...'
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className='flex justify-end pt-2'>
-            <Button
-              gradientDuoTone='tealToLime'
-              onClick={() => setShowConfirmModal(true)}
-              disabled={sending || !subject.trim() || !content.trim() || totalSubscribers === 0}
+          <div className='flex gap-2 bg-slate-100 dark:bg-slate-700 p-1 rounded-xl'>
+            <button
+              onClick={() => setComposerMode('broadcast')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                composerMode === 'broadcast'
+                  ? 'bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+              }`}
             >
-              {sending ? <Spinner size='sm' className='mr-2' /> : <HiPaperAirplane className='w-4 h-4 mr-2 rotate-45' />}
-              Send to All {totalSubscribers} Subscribers
-            </Button>
+              📢 Broadcast to All ({totalSubscribers})
+            </button>
+            <button
+              onClick={() => setComposerMode('individual')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                composerMode === 'individual'
+                  ? 'bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+              }`}
+            >
+              ✉️ Direct Official Email
+            </button>
           </div>
         </div>
+
+        {composerMode === 'broadcast' ? (
+          <div className='space-y-4'>
+            <div>
+              <label className='block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5'>
+                Subject Line
+              </label>
+              <TextInput
+                placeholder='e.g. 5 Hidden Winter Spots in Himachal 🏔️'
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className='block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5'>
+                Message Body
+              </label>
+              <Textarea
+                rows={6}
+                placeholder='Hello travelers! Today we explore...'
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className='flex justify-end pt-2'>
+              <Button
+                gradientDuoTone='tealToLime'
+                onClick={() => setShowConfirmModal(true)}
+                disabled={sending || !subject.trim() || !content.trim() || totalSubscribers === 0}
+              >
+                {sending ? <Spinner size='sm' className='mr-2' /> : <HiPaperAirplane className='w-4 h-4 mr-2 rotate-45' />}
+                Send to All {totalSubscribers} Subscribers
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSendIndividual} className='space-y-4'>
+            <div>
+              <label className='block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5'>
+                Recipient Email
+              </label>
+              <TextInput
+                type='email'
+                placeholder='partner@agency.com or traveler@example.com'
+                value={individualEmail}
+                onChange={(e) => setIndividualEmail(e.target.value)}
+                required
+              />
+              <span className='text-[11px] text-slate-500 mt-1 block'>
+                This will be dispatched from <strong>contact@traveldiaries.live</strong> so your personal Gmail remains private.
+              </span>
+            </div>
+
+            <div>
+              <label className='block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5'>
+                Subject Line
+              </label>
+              <TextInput
+                placeholder='Re: Collaboration Proposal / Inquiry'
+                value={individualSubject}
+                onChange={(e) => setIndividualSubject(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className='block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5'>
+                Message Content
+              </label>
+              <Textarea
+                rows={6}
+                placeholder='Hi [Name], thank you for reaching out to Travel Diaries...'
+                value={individualContent}
+                onChange={(e) => setIndividualContent(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className='flex justify-end pt-2'>
+              <Button
+                type='submit'
+                gradientDuoTone='purpleToBlue'
+                disabled={sendingIndividual || !individualEmail.trim() || !individualSubject.trim() || !individualContent.trim()}
+              >
+                {sendingIndividual ? <Spinner size='sm' className='mr-2' /> : <HiPaperAirplane className='w-4 h-4 mr-2 rotate-45' />}
+                Send Official Email
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* Subscriber List Table */}
@@ -168,14 +294,23 @@ export default function DashNewsletter() {
         ) : subscribers.length > 0 ? (
           <Table hoverable>
             <Table.Head>
-              <Table.HeadCell>Email Address</Table.HeadCell>
+              <Table.HeadCell>Subscriber</Table.HeadCell>
               <Table.HeadCell>Subscribed Date</Table.HeadCell>
               <Table.HeadCell>Source</Table.HeadCell>
             </Table.Head>
             <Table.Body className='divide-y'>
               {subscribers.map((sub, idx) => (
                 <Table.Row key={idx} className='bg-white dark:border-gray-700 dark:bg-gray-800'>
-                  <Table.Cell className='font-medium text-slate-900 dark:text-white'>{sub.email}</Table.Cell>
+                  <Table.Cell className='font-medium text-slate-900 dark:text-white'>
+                    {sub.name ? (
+                      <div>
+                        <span>{sub.name}</span>
+                        <span className='block text-xs text-slate-500 font-normal'>{sub.email}</span>
+                      </div>
+                    ) : (
+                      sub.email
+                    )}
+                  </Table.Cell>
                   <Table.Cell>{new Date(sub.createdAt).toLocaleDateString()}</Table.Cell>
                   <Table.Cell className='capitalize'>{sub.source || 'Website'}</Table.Cell>
                 </Table.Row>

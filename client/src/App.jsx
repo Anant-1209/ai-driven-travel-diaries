@@ -28,6 +28,7 @@ const Community = lazy(() => import('./pages/Community'));
 const PlanReel = lazy(() => import('./pages/PlanReel'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const Terms = lazy(() => import('./pages/Terms'));
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 export default function App() {
@@ -73,6 +74,7 @@ export default function App() {
           <Route path='/community' element={<Community />} />
           <Route path='/privacy' element={<Privacy />} />
           <Route path='/terms' element={<Terms />} />
+          <Route path='/unsubscribe' element={<Unsubscribe />} />
           <Route path='*' element={<NotFound />} />
         </Routes>
       </Suspense>
