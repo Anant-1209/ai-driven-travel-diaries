@@ -8,6 +8,7 @@ import { signoutSuccess } from '../redux/user/userSlice';
 import { useEffect, useState } from 'react';
 import { useSocket } from '../context/SocketContext';
 import { Avatar, Dropdown } from 'flowbite-react';
+import { DEFAULT_USER_AVATAR } from '../utils/imageHelper';
 
 const DESTINATIONS_MENU = {
   'North India': ['Shimla', 'Leh-Ladakh', 'Varanasi', 'Rishikesh', 'Srinagar', 'Manali'],
@@ -268,7 +269,18 @@ export default function Header() {
               <Dropdown
                 arrowIcon={false}
                 inline
-                label={<Avatar alt='user' img={currentUser.profilePicture} rounded size='sm' />}
+                label={
+                  <Avatar
+                    alt='user'
+                    img={
+                      currentUser.profilePicture && !currentUser.profilePicture.includes('encrypted-tbn0')
+                        ? currentUser.profilePicture
+                        : DEFAULT_USER_AVATAR
+                    }
+                    rounded
+                    size='sm'
+                  />
+                }
               >
                 <Dropdown.Header>
                   <span className='block text-sm font-semibold'>@{currentUser.username}</span>

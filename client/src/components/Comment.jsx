@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { FaThumbsUp } from 'react-icons/fa';
 import { useSelector } from 'react-redux';
 import { Button, Textarea } from 'flowbite-react';
+import { DEFAULT_USER_AVATAR, handleAvatarFallback } from '../utils/imageHelper';
 
 export default function Comment({ comment, onLike, onEdit, onDelete }) {
   const [user, setUser] = useState({});
@@ -52,9 +53,14 @@ export default function Comment({ comment, onLike, onEdit, onDelete }) {
     <div className='flex p-4 border-b dark:border-gray-600 text-sm'>
       <div className='flex-shrink-0 mr-3'>
         <img
-          className='w-10 h-10 rounded-full bg-gray-200'
-          src={user.profilePicture}
-          alt={user.username}
+          className='w-10 h-10 rounded-full bg-gray-200 object-cover'
+          src={
+            user.profilePicture && !user.profilePicture.includes('encrypted-tbn0')
+              ? user.profilePicture
+              : DEFAULT_USER_AVATAR
+          }
+          alt={user.username || 'user'}
+          onError={handleAvatarFallback}
         />
       </div>
       <div className='flex-1'>

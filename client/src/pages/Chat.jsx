@@ -2,12 +2,13 @@ import { useEffect, useState, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import { Button, TextInput, Spinner } from 'flowbite-react';
 import { useSocket } from '../context/SocketContext';
-import { HiPaperAirplane, HiUser } from 'react-icons/hi';
-import { Link, useLocation } from 'react-router-dom';
+import { HiPaperAirplane, HiUser, HiArrowLeft } from 'react-icons/hi';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 export default function Chat() {
   const { currentUser } = useSelector((state) => state.user);
   const location = useLocation();
+  const navigate = useNavigate();
   const [conversations, setConversations] = useState([]);
   const [activeChat, setActiveChat] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -136,48 +137,82 @@ export default function Chat() {
   };
 
   return (
-    <div className='max-w-6xl mx-auto flex h-[calc(100vh-100px)] mt-5 border rounded-lg overflow-hidden bg-white dark:bg-slate-900 shadow-xl'>
-      {/* Sidebar */}
-      <div className='w-1/3 border-r dark:border-slate-700 flex flex-col'>
-        <div className='p-4 font-bold text-xl border-b dark:border-slate-700'>Messages</div>
-        <div className='flex-1 overflow-y-auto'>
-          {conversations.map((conv) => (
-            <div
-              key={conv._id}
-              onClick={() => setActiveChat(conv)}
-              className={`p-4 flex items-center gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors ${activeChat?._id === conv._id ? 'bg-teal-50 dark:bg-slate-800 border-l-4 border-teal-500' : ''}`}
-            >
-              <img
-                src={conv.participants[0]?._id === currentUser._id ? currentUser.profilePicture : conv.participants[0]?.profilePicture}
-                className='h-12 w-12 rounded-full object-cover border-2 border-teal-500'
-                alt='user'
-              />
-              <div className='flex-1 min-w-0'>
-                <p className='font-bold truncate'>
-                  {conv.participants[0]?._id === currentUser._id ? `${currentUser.username} (You)` : conv.participants[0]?.username}
-                </p>
-                <p className='text-sm text-gray-500 truncate'>{conv.lastMessage?.text}</p>
-              </div>
-            </div>
-          ))}
-          {conversations.length === 0 && <p className='p-4 text-center text-gray-500'>No chats yet. Start one!</p>}
-        </div>
+    <div className='max-w-6xl mx-auto px-4 mt-4'>
+      {/* Top Back Navigation Bar */}
+      <div className='flex items-center justify-between mb-3'>
+        <button
+          onClick={() => navigate(-1)}
+          className='inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-600 dark:hover:text-teal-400 bg-white dark:bg-slate-800 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:-translate-x-0.5'
+        >
+          <HiArrowLeft className='w-4 h-4' />
+          <span>Back</span>
+        </button>
+        <span className='text-xs text-slate-400 font-medium'>
+          Direct Traveler & Author Messaging
+        </span>
       </div>
 
-      {/* Chat Area */}
-      <div className='flex-1 flex flex-col bg-slate-50 dark:bg-slate-900'>
-        {activeChat ? (
-          <>
-            <div className='p-4 bg-white dark:bg-slate-800 border-b dark:border-slate-700 flex items-center gap-3'>
-              <img 
-                src={activeChat.participants[0]?._id === currentUser._id ? currentUser.profilePicture : activeChat.participants[0]?.profilePicture} 
-                className='h-10 w-10 rounded-full' 
-                alt='' 
-              />
-              <span className='font-bold'>
-                {activeChat.participants[0]?._id === currentUser._id ? `${currentUser.username} (You)` : activeChat.participants[0]?.username}
-              </span>
-            </div>
+      <div className='flex h-[calc(100vh-140px)] border rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800'>
+        {/* Sidebar */}
+        <div className='w-1/3 border-r dark:border-slate-700 flex flex-col'>
+          <div className='p-4 font-bold text-xl border-b dark:border-slate-700 flex items-center justify-between'>
+            <span>Messages</span>
+          </div>
+          <div className='flex-1 overflow-y-auto'>
+            {conversations.map((conv) => (
+              <div
+                key={conv._id}
+                onClick={() => setActiveChat(conv)}
+                className={`p-4 flex items-center gap-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors ${activeChat?._id === conv._id ? 'bg-teal-50 dark:bg-slate-800 border-l-4 border-teal-500' : ''}`}
+              >
+                <img
+                  src={conv.participants[0]?._id === currentUser._id ? currentUser.profilePicture : conv.participants[0]?.profilePicture}
+                  className='h-12 w-12 rounded-full object-cover border-2 border-teal-500'
+                  alt='user'
+                />
+                <div className='flex-1 min-w-0'>
+                  <p className='font-bold truncate'>
+                    {conv.participants[0]?._id === currentUser._id ? `${currentUser.username} (You)` : conv.participants[0]?.username}
+                  </p>
+                  <p className='text-sm text-gray-500 truncate'>{conv.lastMessage?.text}</p>
+                </div>
+              </div>
+            ))}
+            {conversations.length === 0 && <p className='p-4 text-center text-gray-500'>No chats yet. Start one!</p>}
+          </div>
+        </div>
+
+        {/* Chat Area */}
+        <div className='flex-1 flex flex-col bg-slate-50 dark:bg-slate-900'>
+          {activeChat ? (
+            <>
+              <div className='p-4 bg-white dark:bg-slate-800 border-b dark:border-slate-700 flex items-center justify-between'>
+                <div className='flex items-center gap-3 min-w-0'>
+                  <button
+                    onClick={() => setActiveChat(null)}
+                    className='md:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 flex-shrink-0'
+                    title='Back to chats'
+                  >
+                    <HiArrowLeft className='w-5 h-5' />
+                  </button>
+                  <img 
+                    src={activeChat.participants[0]?._id === currentUser._id ? currentUser.profilePicture : activeChat.participants[0]?.profilePicture} 
+                    className='h-10 w-10 rounded-full flex-shrink-0' 
+                    alt='' 
+                  />
+                  <span className='font-bold truncate'>
+                    {activeChat.participants[0]?._id === currentUser._id ? `${currentUser.username} (You)` : activeChat.participants[0]?.username}
+                  </span>
+                </div>
+                <button
+                  onClick={() => navigate(-1)}
+                  className='inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-teal-600 dark:text-slate-400 dark:hover:text-teal-400 font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors'
+                  title='Go back to previous page'
+                >
+                  <HiArrowLeft className='w-3.5 h-3.5' />
+                  <span>Exit Chat</span>
+                </button>
+              </div>
             
             <div className='flex-1 p-4 overflow-y-auto flex flex-col gap-3'>
               {loading ? <Spinner size='xl' className='mx-auto mt-10' /> : (
@@ -216,5 +251,6 @@ export default function Chat() {
         )}
       </div>
     </div>
+  </div>
   );
 }

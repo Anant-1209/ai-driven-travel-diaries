@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { HiOutlineExclamationCircle } from 'react-icons/hi';
 import { FaCheck, FaTimes } from 'react-icons/fa';
+import { DEFAULT_USER_AVATAR, handleAvatarFallback } from '../utils/imageHelper';
 
 export default function DashUsers() {
   const { currentUser } = useSelector((state) => state.user);
@@ -104,8 +105,13 @@ export default function DashUsers() {
                   </Table.Cell>
                   <Table.Cell>
                     <img
-                      src={user.profilePicture}
-                      alt={user.username}
+                      src={
+                        user.profilePicture && !user.profilePicture.includes('encrypted-tbn0')
+                          ? user.profilePicture
+                          : DEFAULT_USER_AVATAR
+                      }
+                      alt={user.username || 'user'}
+                      onError={handleAvatarFallback}
                       className='w-10 h-10 object-cover bg-gray-500 rounded-full'
                     />
                   </Table.Cell>

@@ -18,7 +18,7 @@ const postSchema = new mongoose.Schema(
     image: {
       type: String,
       default:
-        'https://as2.ftcdn.net/v2/jpg/03/73/40/25/1000_F_373402561_BzQGinkNOK3wf9QrmWvgpgc8X0MKyax0.jpg',
+        'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&q=80&w=1200',
     },
     images: {
       type: [String],
@@ -85,8 +85,24 @@ const postSchema = new mongoose.Schema(
         description: { type: String, default: '' },
         distanceKm: { type: Number, default: 0 },
         transport: { type: String, default: 'Road' },
+        image: { type: String, default: '' },
+        timing: { type: String, default: '' },
+        entryFee: { type: String, default: '' },
+        tip: { type: String, default: '' },
       },
     ],
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+    verifiedAt: {
+      type: Date,
+      default: null,
+    },
+    verifiedBy: {
+      type: String,
+      default: null,
+    },
   },
   { timestamps: true }
 );
@@ -97,6 +113,8 @@ postSchema.index({ region: 1, updatedAt: -1 });
 postSchema.index({ updatedAt: -1 });
 postSchema.index({ createdAt: -1 });
 postSchema.index({ state: 1 });
+postSchema.index({ isVerified: 1 });
+postSchema.index({ source: 1 });
 
 const Post = mongoose.model('Post', postSchema);
 

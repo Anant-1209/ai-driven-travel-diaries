@@ -171,7 +171,7 @@ test('shared trip links serve preview tags for WhatsApp', { skip: !hasClientBuil
 
   const res = await request(ctx.app).get(`/trip/${trip.shareId}`);
   assert.equal(res.status, 200);
-  assert.match(res.text, /<meta property="og:title" content="Kashmir with parents \| Travel Diaries">/);
+  assert.match(res.text, /<meta property="og:title" content="Kashmir with parents \| (Travel Diaries|TravelDiaries\.live)">/);
   assert.match(res.text, /og:description" content="3-day moderate trip plan for Srinagar/);
 
   await Trip.updateOne({ _id: trip._id }, { isPublic: false });

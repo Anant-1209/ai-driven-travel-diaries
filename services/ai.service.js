@@ -9,6 +9,7 @@ import { errorHandler } from '../utils/error.js';
 import { logger } from '../utils/logger.js';
 import { escapeRegex, plainTextToHtml } from '../utils/sanitize.js';
 import { clearPostCache } from './post.service.js';
+import { fetchLandmarkImage } from './imageSearch.service.js';
 
 // Cache responses for 1 hour to prevent redundant AI calls
 const aiCache = new NodeCache({ stdTTL: 3600, checkperiod: 600, maxKeys: 5000 });
@@ -354,7 +355,9 @@ export const generateItineraryService = async (request, facts) => {
   VERIFIED FACTS (from our database and recent traveler reports - these override your own knowledge):
   ${factsForPrompt(facts)}
 
-  HONESTY RULES:
+  HONESTY & GEOGRAPHICAL RULES:
+  - Plan strictly for "${destination}" and prioritize the verified facts and stops above.
+  - DO NOT confuse or substitute "${destination}" with another town or beach. For example, Aare Ware Beach is located in Ratnagiri / Central Konkan (near Ganpatipule); it is NOT Alibaug Beach (which is 250 km north in Raigad district). Keep all activities anchored strictly to "${destination}" and its immediate surroundings.
   - Use the verified facts above. Where you add anything else (opening hours, exact prices, train numbers), mark it "(verify locally)".
   - If a live traveler alert affects a day, plan around it and mention it on that day.
   - Prices: if a fair price is listed above, use that range; otherwise give a rough range and mark it "(estimate)".
@@ -448,19 +451,24 @@ export const getTransitGuideService = async ({ origin, destination, destinationS
     const doubleCheck = aiCache.get(cacheKey);
     if (doubleCheck) return doubleCheck;
 
-    const prompt = `You are an expert Indian Railways authority and journey planning specialist.
+    const prompt = `You are an expert Indian multi-modal travel and route planning authority (covering Road, Highway & Ghat drives, Indian Railways, and Flights).
 Provide realistic, comprehensive travel transit options from "${fromCity}" to "${toCity}" (${destinationState}) for travelers and families.
 
 IMPORTANT SENSITIVITY RULE:
 - NEVER use terms like "middle class", "middle-class", "low income", or socio-economic labels. Treat all travelers with utmost respect and dignity. Refer to them as "travelers", "families", "couples", or "explorers".
 
-CRITICAL TRAIN COVERAGE REQUIREMENT:
-- List the major direct and prominent connecting trains operating between ${fromCity} and ${toCity} / nearest major railway junction.
-- Only include trains you are confident actually run on this route. If unsure, return fewer trains rather than guessing.
-- Include prominent Rajdhani, Vande Bharat, Shatabdi, Superfast, and Mail/Express trains operating on the corridor.
+MANDATORY PROXIMITY & ROAD-FIRST ROUTE LOGIC:
+- Determine the realistic driving distance between "${fromCity}" and "${toCity}".
+- IF "${fromCity}" and "${toCity}" are within driving distance (under 450-500 km, or neighboring regions / same state like Pune to Konkan/Ratnagiri/Dapoli/Goa/Mahabaleshwar, Mumbai to Pune/Lonavala/Alibaug/Nashik, Delhi to Agra/Jaipur/Chandigarh/Rishikesh, Bengaluru to Mysore/Coorg/Ooty):
+  1. "BY ROAD" (Car / Self-drive / Direct MSRTC or Private AC bus) is the PRIMARY, FASTEST, and RECOMMENDED mode of travel!
+  2. Set "recommendedMode": "road".
+  3. In "summary" and "smartTravelerAdvice", explicitly recommend the road route first! Detail the exact scenic mountain passes/ghats (e.g. Tamhini Ghat, Varandha Ghat, Amba Ghat, Bhor Ghat), road conditions, and direct bus connectivity.
+  4. DO NOT recommend roundabout multi-leg train detours (for example, telling someone to travel from Pune in the opposite direction to Mumbai just to catch a train back down south to Konkan is completely impractical when a direct 4-5 hour scenic road drive connects them).
+- IF "${fromCity}" and "${toCity}" are far apart (> 500 km, e.g. Delhi to Konkan, Kolkata to Pune), set "recommendedMode": "flight" or "train", and recommend direct flights or express trains.
 
 Return ONLY a valid JSON object matching this schema:
 {
+  "recommendedMode": "road" | "train" | "flight",
   "summary": "2-sentence practical advice on the easiest, most comfortable way to travel from ${fromCity} to ${toCity}.",
   "trains": [
     {
@@ -486,11 +494,15 @@ Return ONLY a valid JSON object matching this schema:
     "advice": "Practical flight tip"
   },
   "road": {
-    "distanceKm": 850,
-    "drivingHours": "e.g. 16 hrs",
-    "route": "Main National Highway names",
-    "busOptions": "State transport or private AC sleeper buses",
-    "busFare": "e.g. ₹1,200 - ₹2,200"
+    "distanceKm": 240,
+    "drivingHours": "e.g. 4 - 5 hrs",
+    "route": "Main National Highway names or expressways",
+    "ghatPass": "Name of scenic mountain pass if applicable (e.g. Tamhini Ghat / Varandha Ghat)",
+    "roadCondition": "Road surface condition and scenic highlights",
+    "busOptions": "Direct state transport (MSRTC Shivshahi / KSRTC / UPSRTC) and private AC buses",
+    "busFare": "e.g. ₹350 - ₹650",
+    "cabEstimate": "e.g. ₹3,500 - ₹5,000",
+    "advice": "Practical driving advice (e.g. start early morning to bypass traffic and enjoy ghat viewpoints)"
   },
   "smartTravelerAdvice": "Helpful recommendation on balancing travel time, budget, and comfort for families, solo travelers, and groups."
 }`;
@@ -536,6 +548,7 @@ export const discoverPlaceService = async ({ placeName }) => {
         { slug: rawSlug },
         { title: { $regex: new RegExp(`^${namePattern}$`, 'i') } },
         { title: { $regex: new RegExp(`\\b${namePattern}\\b`, 'i') } },
+        { 'waypoints.name': { $regex: new RegExp(`\\b${namePattern}\\b`, 'i') } },
       ],
     });
 
@@ -546,10 +559,12 @@ export const discoverPlaceService = async ({ placeName }) => {
     // 2. Discover & Generate on-the-fly using AI
     const prompt = `You are a trusted travel guide specialist. A traveler is planning to visit "${cleanName}".
 Generate a complete, genuine, realistic travel guide and route itinerary for "${cleanName}".
+"${cleanName}" can be a city, town, hill station, coastal beach or bay (such as Aare Ware Beach in Ratnagiri/Konkan, Radhanagar Beach, etc.), historic fort, waterfall, national park, or scenic tourist landmark in India or worldwide.
+If "${cleanName}" refers to a specific tourist beach, fort, or landmark, build an authentic guide highlighting this attraction and its surrounding coastal / scenic region.
 Write all content in simple, clear, conversational English suitable for travelers, families, and couples.
 DO NOT use terms like "middle class", "middle-class", or socio-economic labels. Treat all travelers with respect.
-Provide real geographic coordinates, honest Indian Rupee (₹) daily budget rates, and 6 to 8 sequential checkpoints & must-visit places with realistic distances and travel modes.
-If "${cleanName}" is not a real, existing place you are confident about, return exactly {"isRealPlace": false} and nothing else. Never invent a place.
+Provide real geographic coordinates, honest Indian Rupee (₹) daily budget rates, and 4 to 6 sequential checkpoints & must-visit places with realistic distances and travel modes.
+Only return {"isRealPlace": false} if the input is complete gibberish, keyboard mash, or nonsensical text (e.g. "asdfghjk"). If it is a real place, beach, or tourist site, ALWAYS build the travel guide!
 
 Return ONLY a valid JSON object matching this schema:
 {
@@ -575,58 +590,52 @@ Return ONLY a valid JSON object matching this schema:
   "highlights": ["Highlight 1", "Highlight 2", "Highlight 3", "Highlight 4", "Highlight 5", "Highlight 6"],
   "waypoints": [
     {
-      "name": "Stop 1 Name (Town Center & Arrival)",
+      "name": "Actual Landmark/Monument Name in ${cleanName} (e.g. Charminar)",
       "lat": 20.59,
       "lng": 78.96,
       "day": 1,
-      "description": "Clear practical description in simple English with timing advice.",
+      "description": "Clear practical description in simple English with what makes it special.",
       "distanceKm": 0,
-      "transport": "Auto / Cab / Walk"
+      "transport": "Auto / Cab / Walk",
+      "timing": "e.g. 9:00 AM – 5:30 PM",
+      "entryFee": "e.g. ₹25 (Indians) / ₹300 (Foreigners) or Free",
+      "tip": "A completely UNIQUE, specific insider tip for this exact spot (e.g. famous nearby food, best photo angle, how to avoid queues)."
     },
     {
-      "name": "Stop 2 Name (Historic Fort / Major Landmark)",
+      "name": "Second Major Landmark in ${cleanName}",
       "lat": 20.60,
       "lng": 78.97,
       "day": 1,
       "description": "Clear practical description.",
       "distanceKm": 5,
-      "transport": "Auto / Cab"
+      "transport": "Auto / Cab",
+      "timing": "e.g. 8:30 AM – 6:00 PM",
+      "entryFee": "e.g. ₹50 or Free Entry",
+      "tip": "Unique insider tip specifically for this second stop."
     },
     {
-      "name": "Stop 3 Name (Ancient Temple / Spiritual Site)",
+      "name": "Third Landmark in ${cleanName}",
       "lat": 20.61,
       "lng": 78.98,
-      "day": 1,
+      "day": 2,
       "description": "Clear practical description.",
       "distanceKm": 8,
-      "transport": "Auto / Cab"
+      "transport": "Auto / Cab",
+      "timing": "e.g. Open Daylight Hours",
+      "entryFee": "e.g. Nominal Entry",
+      "tip": "Unique insider tip specifically for this third stop."
     },
     {
-      "name": "Stop 4 Name (Scenic Sunset Viewpoint)",
+      "name": "Fourth Landmark in ${cleanName}",
       "lat": 20.62,
       "lng": 78.99,
-      "day": 1,
+      "day": 2,
       "description": "Clear practical description.",
       "distanceKm": 4,
-      "transport": "Walk / Cab"
-    },
-    {
-      "name": "Stop 5 Name (Lakeside / Nature Walk / Waterfall)",
-      "lat": 20.63,
-      "lng": 79.00,
-      "day": 2,
-      "description": "Clear practical description.",
-      "distanceKm": 12,
-      "transport": "Cab / Taxi"
-    },
-    {
-      "name": "Stop 6 Name (Traditional Local Market & Food Street)",
-      "lat": 20.64,
-      "lng": 79.01,
-      "day": 2,
-      "description": "Clear practical description.",
-      "distanceKm": 3,
-      "transport": "Auto / Walk"
+      "transport": "Walk / Cab",
+      "timing": "e.g. Sunrise to Sunset",
+      "entryFee": "e.g. Free Entry",
+      "tip": "Unique insider tip specifically for this fourth stop."
     }
   ]
 }`;
@@ -640,20 +649,39 @@ Return ONLY a valid JSON object matching this schema:
       Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
     const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : undefined);
     const amount = (value) => (Number.isFinite(value) && value >= 0 && value < 1e7 ? Math.round(value) : undefined);
-    const waypoints = Array.isArray(data?.waypoints)
-      ? data.waypoints
-          .filter((wp) => wp && typeof wp.name === 'string' && isCoord(wp.lat, wp.lng))
-          .slice(0, 12)
-          .map((wp) => ({
-            name: wp.name.slice(0, 120),
-            lat: wp.lat,
-            lng: wp.lng,
-            day: Number.isInteger(wp.day) && wp.day > 0 && wp.day < 30 ? wp.day : 1,
-            description: text(wp.description, 600) ?? '',
-            distanceKm: amount(wp.distanceKm) ?? 0,
-            transport: text(wp.transport, 60) ?? 'Road',
-          }))
+    // Enrich each waypoint with real-time photographs (no faces) and distinct tips
+    const rawWaypoints = Array.isArray(data?.waypoints)
+      ? data.waypoints.filter((wp) => wp && typeof wp.name === 'string' && isCoord(wp.lat, wp.lng)).slice(0, 10)
       : [];
+
+    const waypoints = await Promise.all(
+      rawWaypoints.map(async (wp) => {
+        let photo = '';
+        try {
+          photo = await fetchLandmarkImage(wp.name, cleanName);
+        } catch {
+          photo = '';
+        }
+
+        const cleanLandmarkTitle = wp.name.replace(/\(.*?\)/g, '').trim();
+        const fallbackTip = `Arrive early morning around opening time to beat crowds and enjoy the best light for photography at ${cleanLandmarkTitle}.`;
+
+        return {
+          name: wp.name.slice(0, 120),
+          lat: wp.lat,
+          lng: wp.lng,
+          day: Number.isInteger(wp.day) && wp.day > 0 && wp.day < 30 ? wp.day : 1,
+          description: text(wp.description, 600) ?? '',
+          distanceKm: amount(wp.distanceKm) ?? 0,
+          transport: text(wp.transport, 60) ?? 'Road',
+          image: photo || '',
+          timing: text(wp.timing, 100) ?? '9:00 AM – 5:30 PM',
+          entryFee: text(wp.entryFee, 120) ?? 'Standard Entry',
+          tip: text(wp.tip, 250) ?? fallbackTip,
+        };
+      })
+    );
+
     if (
       typeof data?.title !== 'string' ||
       typeof data.content !== 'string' ||
@@ -680,9 +708,16 @@ Return ONLY a valid JSON object matching this schema:
       finalSlug = `${rawSlug}-${Date.now().toString().slice(-4)}`;
     }
 
-    // Representative default cover image
-    const defaultImage =
-      'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1200';
+    // Real-time authentic cover image of the destination (never the generic backpack)
+    let coverImage = '';
+    try {
+      coverImage = await fetchLandmarkImage(cleanName, cleanName);
+    } catch {
+      coverImage = '';
+    }
+    if (!coverImage) {
+      coverImage = 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&q=80&w=1200';
+    }
 
     // Only copy known fields: AI output is untrusted and must not set ids, owners, media or raw HTML.
     const newPost = new Post({
@@ -709,9 +744,12 @@ Return ONLY a valid JSON object matching this schema:
         : [],
       waypoints: sanitizedData.waypoints,
       source: 'ai',
+      isVerified: false,
+      verifiedAt: null,
+      verifiedBy: null,
       slug: finalSlug,
       userId: authorId,
-      image: defaultImage,
+      image: coverImage,
     });
 
     const savedPost = await newPost.save();

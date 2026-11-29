@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import moment from 'moment';
 import { HiChevronLeft, HiChevronRight } from 'react-icons/hi';
+import { getCleanPostImage, handleImageFallback } from '../utils/imageHelper';
 
 export default function LatestStories({ posts }) {
   const scrollRef = useRef(null);
@@ -52,9 +53,11 @@ export default function LatestStories({ posts }) {
             <div key={post._id} className='scroll-card w-[280px] sm:w-[300px] group'>
               <Link to={`/post/${post.slug}`} className='block overflow-hidden rounded-lg'>
                 <img
-                  src={post.image}
+                  src={getCleanPostImage(post)}
                   alt={post.title}
                   loading='lazy'
+                  referrerPolicy='no-referrer'
+                  onError={(e) => handleImageFallback(e, post.category, post.slug, post.title)}
                   className='w-full h-[200px] object-cover transition-transform duration-500 group-hover:scale-105'
                 />
               </Link>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import moment from 'moment';
+import { getCleanPostImage, handleImageFallback } from '../utils/imageHelper';
 
 export default function PostCard({ post }) {
   // Estimate read time from content length (~200 words per minute)
@@ -7,14 +8,17 @@ export default function PostCard({ post }) {
   const readTime = Math.max(1, Math.ceil(wordCount / 200));
   const formattedDate = moment(post.createdAt || post.updatedAt).format('MMM D, YYYY').toUpperCase();
   const badgeClass = `badge badge-${post.category || 'uncategorized'}`;
+  const displayImage = getCleanPostImage(post);
 
   return (
     <div className='group w-full sm:w-[340px] overflow-hidden rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-xl transition-all duration-300'>
       <Link to={`/post/${post.slug}`} className='block overflow-hidden'>
         <img
-          src={post.image}
+          src={displayImage}
           alt={post.title}
           loading='lazy'
+          referrerPolicy='no-referrer'
+          onError={(e) => handleImageFallback(e, post.category, post.slug, post.title)}
           className='h-[220px] w-full object-cover transition-transform duration-500 group-hover:scale-105'
         />
       </Link>

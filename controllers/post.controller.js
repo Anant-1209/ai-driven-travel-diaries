@@ -1,5 +1,5 @@
 import { errorHandler } from '../utils/error.js';
-import { createPostService, getPostsService, deletePostService, updatePostService } from '../services/post.service.js';
+import { createPostService, getPostsService, deletePostService, updatePostService, verifyPostService } from '../services/post.service.js';
 
 export const create = async (req, res, next) => {
   if (!req.user.isAdmin) {
@@ -41,6 +41,19 @@ export const updatepost = async (req, res, next) => {
   try {
     const updatedPost = await updatePostService(req.params.postId, req.body);
     res.status(200).json(updatedPost);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifypost = async (req, res, next) => {
+  if (!req.user.isAdmin) {
+    return next(errorHandler(403, 'You are not allowed to verify posts'));
+  }
+  try {
+    const { verified } = req.body;
+    const post = await verifyPostService(req.params.postId, req.user.id, verified !== false);
+    res.status(200).json(post);
   } catch (error) {
     next(error);
   }

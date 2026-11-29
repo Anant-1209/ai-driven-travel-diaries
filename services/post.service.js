@@ -50,14 +50,25 @@ const findPosts = async (query) => {
   const region = asString(query.region);
   const slug = asString(query.slug);
   const postId = asString(query.postId);
+  const source = asString(query.source);
+  const isVerifiedParam = asString(query.isVerified);
   if (postId && !mongoose.isValidObjectId(postId)) {
     return { posts: [], totalPosts: 0, lastMonthPosts: 0 };
   }
   const searchTerm = asString(query.searchTerm)?.trim().slice(0, 100);
   const searchPattern = searchTerm && escapeRegex(searchTerm);
-  const searchWords = searchTerm
-    ? searchTerm.split(' ').filter((w) => w.length > 1).slice(0, 8).map(escapeRegex)
-    : [];
+
+  // Filter out ultra-common category descriptors so searching "aare ware beach" does not flood with every beach in India
+  const CATEGORY_STOPWORDS = new Set([
+    'beach', 'beaches', 'fort', 'forts', 'temple', 'temples', 'lake', 'lakes',
+    'hill', 'hills', 'city', 'cities', 'place', 'places', 'waterfall', 'waterfalls',
+    'travel', 'tour', 'trip', 'best', 'top', 'guide', 'stay', 'resort'
+  ]);
+
+  const rawWords = searchTerm ? searchTerm.split(/\s+/).filter((w) => w.length > 1) : [];
+  const meaningfulWords = rawWords.filter((w) => !CATEGORY_STOPWORDS.has(w.toLowerCase()));
+  // If user only searched a single stopword (e.g. "beach"), use it. Otherwise use meaningful words.
+  const searchWords = (meaningfulWords.length > 0 ? meaningfulWords : rawWords).slice(0, 8).map(escapeRegex);
 
   const posts = await Post.find({
     ...(userId && { userId }),
@@ -65,20 +76,25 @@ const findPosts = async (query) => {
     ...(region && { region }),
     ...(slug && { slug }),
     ...(postId && { _id: postId }),
+    ...(source && { source }),
+    ...(isVerifiedParam === 'true' && { isVerified: true }),
+    ...(isVerifiedParam === 'false' && { isVerified: { $ne: true } }),
     ...(query.hasVideo === 'true' && { videoUrl: { $nin: [null, ''] } }),
     ...(searchPattern && {
       $or: [
         { title: { $regex: searchPattern, $options: 'i' } },
-        { content: { $regex: searchPattern, $options: 'i' } },
         { slug: { $regex: searchPattern, $options: 'i' } },
+        { content: { $regex: searchPattern, $options: 'i' } },
         { state: { $regex: searchPattern, $options: 'i' } },
         { category: { $regex: searchPattern, $options: 'i' } },
         { highlights: { $elemMatch: { $regex: searchPattern, $options: 'i' } } },
-        ...searchWords.flatMap(word => [
+        { 'waypoints.name': { $regex: searchPattern, $options: 'i' } },
+        { 'waypoints.description': { $regex: searchPattern, $options: 'i' } },
+        ...searchWords.flatMap((word) => [
           { title: { $regex: word, $options: 'i' } },
-          { content: { $regex: word, $options: 'i' } },
           { slug: { $regex: word, $options: 'i' } },
-          { state: { $regex: word, $options: 'i' } },
+          { highlights: { $elemMatch: { $regex: word, $options: 'i' } } },
+          { 'waypoints.name': { $regex: word, $options: 'i' } },
         ]),
       ],
     }),
@@ -87,6 +103,37 @@ const findPosts = async (query) => {
     .skip(startIndex)
     .limit(limit)
     .lean();
+
+  // Relevance ranking when a search term is specified
+  if (searchTerm && posts.length > 1) {
+    const termLower = searchTerm.toLowerCase();
+    posts.sort((a, b) => {
+      let scoreA = 0;
+      let scoreB = 0;
+      const titleA = (a.title || '').toLowerCase();
+      const titleB = (b.title || '').toLowerCase();
+      const slugA = (a.slug || '').toLowerCase();
+      const slugB = (b.slug || '').toLowerCase();
+      const wpA = (a.waypoints || []).map((w) => (w.name || '').toLowerCase()).join(' ');
+      const wpB = (b.waypoints || []).map((w) => (w.name || '').toLowerCase()).join(' ');
+
+      if (titleA.includes(termLower) || slugA.includes(termLower)) scoreA += 100;
+      if (titleB.includes(termLower) || slugB.includes(termLower)) scoreB += 100;
+
+      if (wpA.includes(termLower)) scoreA += 80;
+      if (wpB.includes(termLower)) scoreB += 80;
+
+      for (const w of searchWords) {
+        const cleanW = w.replace(/\\/g, '').toLowerCase();
+        if (titleA.includes(cleanW) || slugA.includes(cleanW)) scoreA += 20;
+        if (titleB.includes(cleanW) || slugB.includes(cleanW)) scoreB += 20;
+        if (wpA.includes(cleanW)) scoreA += 15;
+        if (wpB.includes(cleanW)) scoreB += 15;
+      }
+
+      return scoreB - scoreA;
+    });
+  }
 
   const totalPosts = await Post.estimatedDocumentCount();
   const now = new Date();
@@ -118,6 +165,9 @@ const UPDATABLE_FIELDS = [
   'permits',
   'highlights',
   'waypoints',
+  'isVerified',
+  'verifiedAt',
+  'verifiedBy',
 ];
 
 export const updatePostService = async (postId, updateData) => {
@@ -128,4 +178,15 @@ export const updatePostService = async (postId, updateData) => {
   if (!updatedPost) throw errorHandler(404, 'Post not found');
   clearPostCache();
   return updatedPost;
+};
+
+export const verifyPostService = async (postId, userId, verified = true) => {
+  const post = await Post.findById(postId);
+  if (!post) throw errorHandler(404, 'Post not found');
+  post.isVerified = Boolean(verified);
+  post.verifiedAt = verified ? new Date() : null;
+  post.verifiedBy = verified ? userId : null;
+  const saved = await post.save();
+  clearPostCache();
+  return saved;
 };

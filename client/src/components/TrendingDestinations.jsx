@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 
+const DEFAULT_FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&q=80&w=800';
+
 const DESTINATION_HIGHLIGHTS = [
   {
     title: 'Rann of Kutch',
     subtitle: 'The Great White Desert',
-    image: 'https://images.unsplash.com/photo-1616843413587-9e3a37f7bbd8?auto=format&fit=crop&q=80&w=800',
+    image: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Rann_of_Kutch_-_White_Desert.jpg',
     category: 'adventure',
     slug: 'kutch',
     size: 'large',
@@ -12,7 +14,7 @@ const DESTINATION_HIGHLIGHTS = [
   {
     title: 'Varanasi',
     subtitle: 'Spiritual Heart of India',
-    image: 'https://images.unsplash.com/photo-1584447128037-3563e77d7b3b?auto=format&fit=crop&q=80&w=800',
+    image: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&q=80&w=1200',
     category: 'spiritual',
     slug: 'varanasi',
     size: 'medium',
@@ -20,7 +22,7 @@ const DESTINATION_HIGHLIGHTS = [
   {
     title: 'Leh-Ladakh',
     subtitle: 'Land of High Passes',
-    image: 'https://images.unsplash.com/photo-1614522851996-5e04df77224f?auto=format&fit=crop&q=80&w=800',
+    image: 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?auto=format&fit=crop&q=80&w=1200',
     category: 'adventure',
     slug: 'leh-ladakh',
     size: 'medium',
@@ -28,7 +30,7 @@ const DESTINATION_HIGHLIGHTS = [
   {
     title: 'Munnar',
     subtitle: 'Misty Tea Gardens',
-    image: 'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&q=80&w=800',
+    image: 'https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&q=80&w=1200',
     category: 'nature',
     slug: 'munnar',
     size: 'small',
@@ -36,7 +38,7 @@ const DESTINATION_HIGHLIGHTS = [
   {
     title: 'Jaipur',
     subtitle: 'The Pink City',
-    image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&q=80&w=800',
+    image: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&q=80&w=1200',
     category: 'historical',
     slug: 'jaipur',
     size: 'small',
@@ -44,7 +46,7 @@ const DESTINATION_HIGHLIGHTS = [
   {
     title: 'Goa',
     subtitle: 'Sun, Sand & Spice',
-    image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&q=80&w=800',
+    image: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&q=80&w=1200',
     category: 'nature',
     slug: 'goa',
     size: 'small',
@@ -89,7 +91,12 @@ export default function TrendingDestinations() {
                   src={dest.image}
                   alt={dest.title}
                   loading='lazy'
-                  className='w-full h-full object-cover'
+                  referrerPolicy='no-referrer'
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = DEFAULT_FALLBACK_IMAGE;
+                  }}
+                  className='w-full h-full object-cover transition-transform duration-500 hover:scale-105'
                 />
                 <div className='overlay'></div>
                 <div className='card-content'>

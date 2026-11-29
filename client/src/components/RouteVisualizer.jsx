@@ -611,13 +611,18 @@ export default function RouteVisualizer({ post }) {
         scrollWheelZoom: false,
       });
 
-      // OSM's public tile server is not meant for production traffic; set VITE_MAP_TILE_URL to a provider.
-      L.tileLayer(import.meta.env.VITE_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution:
-          import.meta.env.VITE_MAP_ATTRIBUTION ||
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
-      }).addTo(map);
+      // Use CartoDB Voyager tiles (fast CDN, clean travel map styling, free, reliable, never 403-blocked)
+      L.tileLayer(
+        import.meta.env.VITE_MAP_TILE_URL ||
+          'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        {
+          attribution:
+            import.meta.env.VITE_MAP_ATTRIBUTION ||
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+          subdomains: 'abcd',
+          maxZoom: 19,
+        }
+      ).addTo(map);
 
       mapInstanceRef.current = map;
     }
@@ -1936,59 +1941,102 @@ View full itinerary at: ${window.location.href}`;
                 </div>
 
                 {/* 3. Road & Bus */}
-                <div className='p-6 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between'>
-                  <div>
-                    <div className='flex items-center justify-between mb-4'>
-                      <div className='w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xl'>
-                        <FaCar />
-                      </div>
-                      <span className='px-3 py-1 bg-emerald-50 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded-full'>
-                        Road Route
-                      </span>
-                    </div>
+                {(() => {
+                  const isRoadRecommended =
+                    transitData.recommendedMode === 'road' ||
+                    (Number(transitData.road?.distanceKm) > 0 && Number(transitData.road?.distanceKm) <= 450);
 
-                    <h5 className='font-bold text-base text-slate-900 dark:text-white mb-2'>
-                      Highway & Bus Options
-                    </h5>
-
-                    {transitData.road && (
-                      <div className='space-y-3 text-xs text-slate-700 dark:text-slate-300'>
-                        <div className='p-3 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1.5'>
-                          <div className='flex justify-between font-bold'>
-                            <span>Highway Distance:</span>
-                            <strong className='text-teal-600 dark:text-teal-400'>{transitData.road.distanceKm} km</strong>
+                  return (
+                    <div className={`p-6 rounded-3xl shadow-sm flex flex-col justify-between transition-all ${
+                      isRoadRecommended
+                        ? 'order-first md:order-first bg-gradient-to-b from-emerald-50/80 to-white dark:from-emerald-950/30 dark:to-slate-800 border-2 border-emerald-500 shadow-md ring-2 ring-emerald-500/20'
+                        : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'
+                    }`}>
+                      <div>
+                        <div className='flex items-center justify-between mb-4'>
+                          <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl ${
+                            isRoadRecommended ? 'bg-emerald-600 text-white shadow-md' : 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
+                          }`}>
+                            <FaCar />
                           </div>
-                          <div className='flex justify-between'>
-                            <span>Drive Time:</span>
-                            <span>{transitData.road.drivingHours}</span>
-                          </div>
-                          <div>
-                            <strong>Main Route:</strong> {transitData.road.route}
-                          </div>
-                          {transitData.road.busFare && (
-                            <div>
-                              AC Sleeper Bus: <strong>{transitData.road.busFare}</strong>
-                            </div>
-                          )}
-                          {transitData.road.busOptions && (
-                            <p className='text-[11px] text-slate-600 dark:text-slate-400 pt-1 italic'>
-                              {transitData.road.busOptions}
-                            </p>
-                          )}
+                          <span className={`px-3 py-1 text-xs font-bold rounded-full ${
+                            isRoadRecommended
+                              ? 'bg-emerald-600 text-white shadow-sm'
+                              : 'bg-emerald-50 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300'
+                          }`}>
+                            {isRoadRecommended ? '★ Recommended (By Road)' : 'Road Route'}
+                          </span>
                         </div>
-                      </div>
-                    )}
-                  </div>
 
-                  <a
-                    href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(post.title)}`}
-                    target='_blank'
-                    rel='noreferrer'
-                    className='mt-4 flex items-center justify-center gap-1.5 p-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition-all text-center'
-                  >
-                    <FaHotel className='w-3.5 h-3.5' /> Search Verified Stays (Booking.com) ↗
-                  </a>
-                </div>
+                        <h5 className='font-bold text-base text-slate-900 dark:text-white mb-2'>
+                          Highway & Scenic Road Route
+                        </h5>
+
+                        {transitData.road && (
+                          <div className='space-y-3 text-xs text-slate-700 dark:text-slate-300'>
+                            <div className='p-3 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1.5'>
+                              <div className='flex justify-between font-bold'>
+                                <span>Highway Distance:</span>
+                                <strong className='text-emerald-600 dark:text-emerald-400'>{transitData.road.distanceKm} km</strong>
+                              </div>
+                              <div className='flex justify-between'>
+                                <span>Drive Time:</span>
+                                <strong>{transitData.road.drivingHours}</strong>
+                              </div>
+                              <div>
+                                <strong>Main Route:</strong> {transitData.road.route}
+                              </div>
+                              {transitData.road.ghatPass && (
+                                <div className='text-amber-800 dark:text-amber-300 font-medium'>
+                                  ⛰️ <strong>Ghat Section:</strong> {transitData.road.ghatPass}
+                                </div>
+                              )}
+                              {transitData.road.busFare && (
+                                <div>
+                                  AC Sleeper Bus: <strong>{transitData.road.busFare}</strong>
+                                </div>
+                              )}
+                              {transitData.road.cabEstimate && (
+                                <div>
+                                  Private Cab Estimate: <strong>{transitData.road.cabEstimate}</strong>
+                                </div>
+                              )}
+                              {transitData.road.busOptions && (
+                                <p className='text-[11px] text-slate-600 dark:text-slate-400 pt-1 italic'>
+                                  &bull; {transitData.road.busOptions}
+                                </p>
+                              )}
+                              {transitData.road.advice && (
+                                <p className='text-[11px] text-emerald-800 dark:text-emerald-300 pt-1 font-medium'>
+                                  💡 {transitData.road.advice}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className='mt-4 flex flex-col gap-2'>
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(originCity)}&destination=${encodeURIComponent(post.title)}`}
+                          target='_blank'
+                          rel='noreferrer'
+                          className='flex items-center justify-center gap-1.5 p-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition-all text-center'
+                        >
+                          <FaCar className='w-3.5 h-3.5' /> Open in Google Maps (Drive Route) ↗
+                        </a>
+                        <a
+                          href={`https://www.redbus.in`}
+                          target='_blank'
+                          rel='noreferrer'
+                          className='flex items-center justify-center gap-1.5 p-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-800 dark:text-slate-200 font-semibold text-xs rounded-xl transition-colors text-center'
+                        >
+                          <HiExternalLink className='w-3.5 h-3.5' /> Check Direct Buses (RedBus / State Transport)
+                        </a>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -2036,21 +2084,21 @@ View full itinerary at: ${window.location.href}`;
             </div>
           </div>
 
-          {/* Interactive Controls */}
-          <div className='grid grid-cols-1 md:grid-cols-3 gap-6 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm'>
+          {/* Interactive Controls (Responsive Grid with Flex-Wrap to Prevent Overlap) */}
+          <div className='grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm'>
             <div>
-              <label className='block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2'>
+              <label className='block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2.5'>
                 👥 Number of Travelers
               </label>
-              <div className='flex items-center gap-2'>
+              <div className='flex flex-wrap items-center gap-1.5'>
                 {[1, 2, 3, 4, 5, 6].map((num) => (
                   <button
                     key={num}
                     onClick={() => setCalcTravelers(num)}
                     className={`w-9 h-9 rounded-xl font-bold text-xs transition-all ${
                       calcTravelers === num
-                        ? 'bg-teal-600 text-white shadow-md'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-teal-100'
+                        ? 'bg-teal-600 text-white shadow-md ring-2 ring-teal-500/30'
+                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-teal-100 dark:hover:bg-slate-600'
                     }`}
                   >
                     {num}
@@ -2060,18 +2108,18 @@ View full itinerary at: ${window.location.href}`;
             </div>
 
             <div>
-              <label className='block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2'>
+              <label className='block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2.5'>
                 📅 Trip Duration (Days)
               </label>
-              <div className='flex items-center gap-2'>
+              <div className='flex flex-wrap items-center gap-1.5'>
                 {[1, 2, 3, 4, 5, 7].map((num) => (
                   <button
                     key={num}
                     onClick={() => setCalcDays(num)}
-                    className={`px-3 py-2 rounded-xl font-bold text-xs transition-all ${
+                    className={`px-2.5 py-2 rounded-xl font-bold text-xs whitespace-nowrap transition-all ${
                       calcDays === num
-                        ? 'bg-teal-600 text-white shadow-md'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-teal-100'
+                        ? 'bg-teal-600 text-white shadow-md ring-2 ring-teal-500/30'
+                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-teal-100 dark:hover:bg-slate-600'
                     }`}
                   >
                     {num} {num === 1 ? 'Day' : 'Days'}
@@ -2081,26 +2129,26 @@ View full itinerary at: ${window.location.href}`;
             </div>
 
             <div>
-              <label className='block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2'>
+              <label className='block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2.5'>
                 🎒 Travel Style
               </label>
-              <div className='flex gap-2'>
+              <div className='grid grid-cols-2 gap-2'>
                 <button
                   onClick={() => setCalcStyle('backpacker')}
-                  className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition-all ${
+                  className={`py-2 px-2.5 rounded-xl font-bold text-xs text-center transition-all ${
                     calcStyle === 'backpacker'
-                      ? 'bg-teal-600 text-white shadow-md'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                      ? 'bg-teal-600 text-white shadow-md ring-2 ring-teal-500/30'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                   }`}
                 >
                   Pocket Friendly (₹)
                 </button>
                 <button
                   onClick={() => setCalcStyle('moderate')}
-                  className={`flex-1 py-2 px-3 rounded-xl font-bold text-xs transition-all ${
+                  className={`py-2 px-2.5 rounded-xl font-bold text-xs text-center transition-all ${
                     calcStyle === 'moderate'
-                      ? 'bg-teal-600 text-white shadow-md'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                      ? 'bg-teal-600 text-white shadow-md ring-2 ring-teal-500/30'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
                   }`}
                 >
                   Comfort Family (₹₹)

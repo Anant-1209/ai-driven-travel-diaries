@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { uploadMedia } from '../utils/uploadMedia';
 import { CircularProgressbar } from 'react-circular-progressbar';
 import 'react-circular-progressbar/dist/styles.css';
+import { DEFAULT_USER_AVATAR, handleAvatarFallback } from '../utils/imageHelper';
 import {
   updateStart,
   updateSuccess,
@@ -170,8 +171,14 @@ export default function DashProfile() {
             />
           )}
           <img
-            src={imageFileUrl || currentUser.profilePicture}
+            src={
+              imageFileUrl ||
+              (currentUser?.profilePicture && !currentUser.profilePicture.includes('encrypted-tbn0')
+                ? currentUser.profilePicture
+                : DEFAULT_USER_AVATAR)
+            }
             alt='user'
+            onError={handleAvatarFallback}
             className={`rounded-full w-full h-full object-cover border-8 border-[lightgray] ${
               imageFileUploadProgress &&
               imageFileUploadProgress < 100 &&

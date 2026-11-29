@@ -12,16 +12,16 @@ export default function FooterCom() {
         { name: 'Kerala (Munnar)', href: '/post/munnar' },
         { name: 'Himachal (Shimla)', href: '/post/shimla' },
         { name: 'Goa (Beaches)', href: '/post/goa' },
-        { name: 'View All', href: '/destinations' },
+        { name: 'Explore All Destinations', href: '/destinations' },
       ],
     },
     {
-      title: 'Travel Resources',
+      title: 'Travel Tools & Resources',
       links: [
         { name: 'AI Trip Planner', href: '/ai-planner' },
-        { name: 'Latest Stories', href: '/search' },
-        { name: 'Travel Tips', href: '/search?category=adventure' },
-        { name: 'Budget Guides', href: '/search' },
+        { name: 'Plan a Video Reel', href: '/plan-reel' },
+        { name: 'Community Travel Stories', href: '/community' },
+        { name: 'Search Travel Diaries', href: '/search' },
       ],
     },
     {

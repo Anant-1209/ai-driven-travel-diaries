@@ -29,3 +29,10 @@ npm-debug.log*
 
 # User uploads (stored in Cloud Storage in production)
 uploads/
+
+# Video Studio, scratch files, and large media exports
+reel_studio/
+scratch/
+*.mp4
+client/public/*.mp4
+

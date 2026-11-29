@@ -39,6 +39,10 @@ export default function Destinations() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [subEmail, setSubEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+  const [subLoading, setSubLoading] = useState(false);
+  const [subMsg, setSubMsg] = useState(null);
   
   const searchTermFromUrl = searchParams.get('searchTerm') || '';
   const activeRegion = searchParams.get('region') || '';
@@ -54,7 +58,7 @@ export default function Destinations() {
       urlParams.set('limit', '30');
       urlParams.set('t', Date.now()); // Cache buster
 
-      const apiUrl = `/api/post/getPosts?${urlParams.toString()}`;
+      const apiUrl = `/api/post/getposts?${urlParams.toString()}`;
       console.log(`[DEBUG] Fetching from URL: ${apiUrl}`);
 
       try {
@@ -209,25 +213,65 @@ export default function Destinations() {
         )}
       </section>
 
-      {/* Modern Newsletter / CTA */}
+      {/* Honest Newsletter / Community CTA */}
       <section className='bg-teal-600 py-20 px-4'>
         <div className='max-w-4xl mx-auto text-center'>
-          <h2 className='text-3xl sm:text-4xl font-black text-white mb-6 italic'>
+          <h2 className='text-3xl sm:text-4xl font-black text-white mb-4 italic'>
             "The world is a book, and those who do not travel read only one page."
           </h2>
-          <p className='text-teal-100 text-lg mb-10 font-medium'>
-            Join 50,000+ explorers and get the best Indian travel stories in your inbox.
+          <p className='text-teal-100 text-base sm:text-lg mb-8 font-medium max-w-xl mx-auto leading-relaxed'>
+            Get honest, traveler-verified Indian destination guides, real budgets & scenic route plans delivered straight to your inbox. No spam, ever.
           </p>
-          <div className='flex flex-col sm:flex-row gap-4 justify-center'>
-            <input 
-              type='email' 
-              placeholder='your@email.com'
-              className='px-8 py-4 rounded-full bg-white/10 border border-white/20 text-white placeholder:text-teal-100/50 focus:outline-none focus:ring-2 focus:ring-white w-full sm:w-80'
-            />
-            <button className='px-10 py-4 bg-white text-teal-600 font-bold rounded-full hover:bg-teal-50 transition-all shadow-xl'>
-              Subscribe Free
-            </button>
-          </div>
+          {subscribed ? (
+            <div className='inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-6 py-3 rounded-full text-white font-bold text-sm'>
+              <span>✓ Welcome aboard! You are subscribed to honest travel stories ✈️</span>
+            </div>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!subEmail.trim()) return;
+                setSubLoading(true);
+                setSubMsg(null);
+                try {
+                  const res = await fetch('/api/newsletter/subscribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: subEmail.trim(), source: 'destinations' }),
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (res.ok) {
+                    setSubscribed(true);
+                    setSubEmail('');
+                  } else {
+                    setSubMsg(data.message || 'Could not subscribe right now.');
+                  }
+                } catch {
+                  setSubMsg('Network error, please try again.');
+                } finally {
+                  setSubLoading(false);
+                }
+              }}
+              className='flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto'
+            >
+              <input 
+                type='email' 
+                required
+                placeholder='Enter your email address'
+                value={subEmail}
+                onChange={(e) => setSubEmail(e.target.value)}
+                className='px-6 py-3.5 rounded-full bg-white/10 border border-white/20 text-white placeholder:text-teal-100/60 focus:outline-none focus:ring-2 focus:ring-white w-full text-sm'
+              />
+              <button 
+                type='submit'
+                disabled={subLoading}
+                className='px-8 py-3.5 bg-white text-teal-700 font-bold rounded-full hover:bg-teal-50 transition-all shadow-xl text-sm whitespace-nowrap disabled:opacity-50'
+              >
+                {subLoading ? 'Subscribing...' : 'Subscribe Free'}
+              </button>
+            </form>
+          )}
+          {subMsg && <p className='text-xs text-rose-200 mt-2 font-medium'>{subMsg}</p>}
         </div>
       </section>
     </div>
