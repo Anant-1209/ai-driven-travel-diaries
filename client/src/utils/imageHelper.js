@@ -5,7 +5,7 @@ export const AUTHENTIC_DESTINATION_IMAGES = {
   pawna: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
   kutch: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Rann_of_Kutch_-_White_Desert.jpg',
   'rann of kutch': 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Rann_of_Kutch_-_White_Desert.jpg',
-  varanasi: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&q=80&w=1200',
+  varanasi: 'https://images.unsplash.com/photo-1571536802807-30451e3955d8?auto=format&fit=crop&q=80&w=1200',
   'leh-ladakh': 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?auto=format&fit=crop&q=80&w=1200',
   ladakh: 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?auto=format&fit=crop&q=80&w=1200',
   munnar: 'https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&q=80&w=1200',
@@ -51,6 +51,7 @@ const INVALID_PATTERNS = [
   'photo-1579618218290-31622b376c11',           // Removed Gangtok 404 URL
   'photo-1623547361138-0242a988f056',           // Problematic Gangtok URL
   'photo-1584447128037-3563e77d7b3b',           // Removed Varanasi bus 404 URL
+  'photo-1561361513-2d000a50f0dc',           // Mismatched beach van photo
   'photo-1614522851996-5e04df77224f',           // Removed Leh-Ladakh 404 URL
   'photo-1598285510619-797746162391',           // Removed Coorg 404 URL
   'photo-1609137144822-4752258849b2',           // Removed Chitrakoot 404 URL
@@ -60,7 +61,7 @@ export const CATEGORY_FALLBACKS = {
   nature: 'https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&q=80&w=800',
   historical: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&q=80&w=800',
   heritage: 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&q=80&w=800',
-  spiritual: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&q=80&w=800',
+  spiritual: 'https://images.unsplash.com/photo-1571536802807-30451e3955d8?auto=format&fit=crop&q=80&w=800',
   adventure: 'https://images.unsplash.com/photo-1581793745862-99fde7fa73d2?auto=format&fit=crop&q=80&w=800',
   culture: 'https://images.unsplash.com/photo-1627894483216-2138af692e32?auto=format&fit=crop&q=80&w=800',
   default: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&q=80&w=800',

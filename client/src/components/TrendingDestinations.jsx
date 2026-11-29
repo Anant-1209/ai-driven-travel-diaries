@@ -14,7 +14,7 @@ const DESTINATION_HIGHLIGHTS = [
   {
     title: 'Varanasi',
     subtitle: 'Spiritual Heart of India',
-    image: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&q=80&w=1200',
+    image: 'https://images.unsplash.com/photo-1571536802807-30451e3955d8?auto=format&fit=crop&q=80&w=1200',
     category: 'spiritual',
     slug: 'varanasi',
     size: 'medium',

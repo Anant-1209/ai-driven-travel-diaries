@@ -185,7 +185,7 @@ export const posts = [
   {
     title: 'Varanasi: Spiritual Soul of India',
     content: 'One of the oldest living cities in the world, Varanasi is known for its sacred ghats along the River Ganga, evening aarti ceremonies, and narrow heritage lanes.',
-    image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Dasaswamedh_ghat-varanasi_india-andres_larin.jpg/1280px-Dasaswamedh_ghat-varanasi_india-andres_larin.jpg',
+    image: 'https://images.unsplash.com/photo-1571536802807-30451e3955d8?auto=format&fit=crop&q=80&w=1200',
     category: 'spiritual',
     region: 'North India',
     slug: 'varanasi',
