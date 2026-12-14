@@ -7,6 +7,7 @@ let ctx;
 let Trip;
 let Post;
 let Story;
+let Comment;
 const realFetch = globalThis.fetch;
 
 before(async () => {
@@ -14,6 +15,7 @@ before(async () => {
   ({ default: Trip } = await import('../models/trip.model.js'));
   ({ default: Post } = await import('../models/post.model.js'));
   ({ default: Story } = await import('../models/story.model.js'));
+  ({ default: Comment } = await import('../models/comment.model.js'));
   await Post.create({ userId: 'admin', title: 'Pahalgam: Valley of Shepherds', slug: 'pahalgam', content: '<p>Valley</p>' });
 });
 
@@ -151,6 +153,43 @@ test('destination insights aggregate real trip feedback; named tips only from pu
   const none = await request(ctx.app).get('/api/trip/insights').query({ place: 'unknown-place' });
   assert.deepEqual(none.body, { count: 0 });
   assert.equal((await request(ctx.app).get('/api/trip/insights').query({ place: 'Bad Place!' })).status, 400);
+});
+
+test('destination insights include completed trips with a missing legacy place link', async () => {
+  await Trip.deleteMany({ placeSlug: 'pahalgam' });
+  const user = await ctx.createUser();
+  const trip = await saveTrip(user);
+  await feedback(user, trip, { rating: 5 }).expect(200);
+  await Trip.updateOne({ _id: trip._id }, { $unset: { placeSlug: 1 } });
+
+  const res = await request(ctx.app).get('/api/trip/insights').query({ place: 'pahalgam' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.count, 1);
+  assert.equal(res.body.avgRating, 5);
+});
+
+test('destination guide ratings count as traveler reports', async () => {
+  await Trip.deleteMany({ destination: /^Pahalgam/i });
+  const post = await Post.findOne({ slug: 'pahalgam' });
+  await Comment.deleteMany({ postId: String(post._id) });
+  const user = await ctx.createUser();
+  const comment = await request(ctx.app)
+    .post('/api/comment/create')
+    .set('Cookie', ctx.cookieFor(user))
+    .send({
+      content: 'Beautiful place.',
+      postId: String(post._id),
+      userId: String(user._id),
+      rating: 4,
+    });
+  assert.equal(comment.status, 200, JSON.stringify(comment.body));
+
+  const res = await request(ctx.app).get('/api/trip/insights').query({ place: 'pahalgam' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.count, 1);
+  assert.equal(res.body.avgRating, 4);
+
+  await Comment.deleteMany({ postId: String(post._id) });
 });
 
 test('travel passport counts trips, places, stories, likes and awards badges', async () => {

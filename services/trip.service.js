@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import Trip, { PRICE_ITEMS, checklistFor } from '../models/trip.model.js';
 import Post from '../models/post.model.js';
+import Comment from '../models/comment.model.js';
 import { errorHandler } from '../utils/error.js';
 import { escapeRegex } from '../utils/sanitize.js';
 import { checkToxicityService } from './ai.service.js';
@@ -90,6 +91,7 @@ export const submitFeedbackService = async (tripId, user, feedback) => {
   if (feedback.tip && (await checkToxicityService(feedback.tip)) === 'TOXIC') {
     throw errorHandler(400, 'Your tip was flagged as inappropriate. Please rephrase it.');
   }
+  if (!trip.placeSlug) trip.placeSlug = await findPlaceSlug(trip.destination);
   trip.status = 'completed';
   trip.feedback = { ...feedback, submittedAt: new Date() };
   await trip.save();
@@ -134,7 +136,24 @@ const fairPricesFrom = (trips) => {
 };
 
 export const getPlaceInsightsService = async (placeSlug) => {
-  const recent = await Trip.find({ placeSlug, status: 'completed', 'feedback.rating': { $exists: true } })
+  const place = await Post.findOne({ slug: placeSlug }).select('title').lean();
+  const placeName = place?.title.split(':')[0].split(',')[0].trim();
+  const placeFilter = placeName
+    ? {
+        $or: [
+          { placeSlug },
+          {
+            placeSlug: null,
+            destination: { $regex: `^${escapeRegex(placeName)}(?:$|[,\\s])`, $options: 'i' },
+          },
+        ],
+      }
+    : { placeSlug };
+  const recent = await Trip.find({
+    ...placeFilter,
+    status: 'completed',
+    'feedback.rating': { $exists: true },
+  })
     .sort({ 'feedback.submittedAt': -1 })
     .limit(500)
     .populate('userId', 'username')
@@ -149,9 +168,32 @@ export const getPlaceInsightsService = async (placeSlug) => {
       return true;
     })
     .slice(0, 200);
-  if (trips.length === 0) return { count: 0 };
+  const comments = place
+    ? await Comment.find({ postId: String(place._id) }).sort({ createdAt: -1 }).limit(500).select('userId rating createdAt').lean()
+    : [];
+  const reportsByTraveler = new Map();
+  for (const comment of comments) {
+    const owner = String(comment.userId);
+    if (!reportsByTraveler.has(owner)) {
+      reportsByTraveler.set(owner, { rating: comment.rating, submittedAt: comment.createdAt });
+    }
+  }
+  for (const trip of trips) {
+    const owner = String(trip.userId?._id ?? trip.userId);
+    const existing = reportsByTraveler.get(owner);
+    if (!existing || new Date(trip.feedback.submittedAt) > new Date(existing.submittedAt)) {
+      reportsByTraveler.set(owner, {
+        rating: trip.feedback.rating,
+        submittedAt: trip.feedback.submittedAt,
+      });
+    }
+  }
+  const reports = [...reportsByTraveler.values()]
+    .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
+    .slice(0, 200);
+  if (reports.length === 0) return { count: 0 };
 
-  const ratings = trips.map((t) => t.feedback.rating);
+  const ratings = reports.map((report) => report.rating);
   const spends = trips
     .map((t) => t.feedback.dailySpendINR)
     .filter(Number.isFinite)
@@ -159,7 +201,7 @@ export const getPlaceInsightsService = async (placeSlug) => {
   const transport = trips.map((t) => t.feedback.transportEasy).filter((v) => typeof v === 'boolean');
 
   return {
-    count: trips.length,
+    count: reports.length,
     avgRating: Math.round((ratings.reduce((sum, r) => sum + r, 0) / ratings.length) * 10) / 10,
     medianDailySpendINR: spends.length ? median(spends) : null,
     transportEasyPercent: transport.length

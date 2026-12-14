@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatINR, timeAgo } from '../utils/travelData';
+import { useSocket } from '../context/SocketContext';
 
 const VERDICT_STYLE = {
   fair: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-200',
@@ -101,15 +102,24 @@ export function FairPriceTable({ prices, placeSlug }) {
   );
 }
 
-export default function TravelerInsights({ placeSlug, placeName }) {
+export default function TravelerInsights({ placeSlug, placeName, postId }) {
   const [insights, setInsights] = useState(null);
+  const socket = useSocket();
 
   useEffect(() => {
-    fetch(`/api/trip/insights?place=${encodeURIComponent(placeSlug)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then(setInsights)
-      .catch(() => {});
-  }, [placeSlug]);
+    const loadInsights = () =>
+      fetch(`/api/trip/insights?place=${encodeURIComponent(placeSlug)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then(setInsights)
+        .catch(() => {});
+    const onNewComment = (comment) => {
+      if (String(comment.postId) === String(postId)) loadInsights();
+    };
+
+    loadInsights();
+    socket?.on('newComment', onNewComment);
+    return () => socket?.off('newComment', onNewComment);
+  }, [placeSlug, postId, socket]);
 
   if (!insights) return null;
 
@@ -119,7 +129,7 @@ export default function TravelerInsights({ placeSlug, placeName }) {
         <div className='p-5 rounded-2xl border border-dashed border-teal-400'>
           <p className='font-semibold'>No traveler reports for {placeName} yet.</p>
           <p className='text-sm text-slate-500 mt-1'>
-            Plan your trip here and answer 3 quick questions when you&apos;re back. Your answers help the next traveler.
+            A rated guide review counts as a traveler report. For the 3 trip questions, open your saved trip page and use its feedback card.
           </p>
           <Link to='/ai-planner' className='inline-block mt-2 text-sm font-semibold text-teal-600 hover:underline'>
             Plan a trip →
@@ -143,10 +153,10 @@ export default function TravelerInsights({ placeSlug, placeName }) {
 
   return (
     <section className='max-w-5xl mx-auto w-full px-3 my-10'>
-      <p className='text-xs uppercase tracking-widest text-teal-600 font-semibold'>From real trips</p>
+      <p className='text-xs uppercase tracking-widest text-teal-600 font-semibold'>From traveler reports</p>
       <h2 className='text-2xl font-bold'>What travelers report about {placeName}</h2>
       <p className='text-sm text-slate-500 mb-4'>
-        Based on {insights.count} completed {insights.count === 1 ? 'trip' : 'trips'} planned on Travel Diaries.
+        Based on {insights.count} traveler {insights.count === 1 ? 'report' : 'reports'}.
       </p>
       <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
         {tiles.map((tile) => (

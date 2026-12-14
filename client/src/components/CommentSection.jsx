@@ -24,27 +24,31 @@ export default function CommentSection({ postId }) {
 
   useEffect(() => {
     if (socket) {
-      socket.on('newComment', (newComment) => {
+      const onNewComment = (newComment) => {
         if (newComment.postId === postId) {
           setComments((prev) => {
             if (prev.find((c) => c._id === newComment._id)) return prev;
             return [newComment, ...prev];
           });
         }
-      });
-      socket.on('commentLiked', ({ commentId, likes, numberOfLikes }) => {
+      };
+      const onCommentLiked = ({ commentId, likes, numberOfLikes }) => {
         setComments((prev) =>
           prev.map((c) => (c._id === commentId ? { ...c, likes, numberOfLikes } : c))
         );
-      });
-      socket.on('userTyping', (username) => setTypingUser(username));
-      socket.on('userStoppedTyping', () => setTypingUser(null));
+      };
+      const onUserTyping = (username) => setTypingUser(username);
+      const onUserStoppedTyping = () => setTypingUser(null);
+      socket.on('newComment', onNewComment);
+      socket.on('commentLiked', onCommentLiked);
+      socket.on('userTyping', onUserTyping);
+      socket.on('userStoppedTyping', onUserStoppedTyping);
 
       return () => {
-        socket.off('newComment');
-        socket.off('commentLiked');
-        socket.off('userTyping');
-        socket.off('userStoppedTyping');
+        socket.off('newComment', onNewComment);
+        socket.off('commentLiked', onCommentLiked);
+        socket.off('userTyping', onUserTyping);
+        socket.off('userStoppedTyping', onUserStoppedTyping);
       };
     }
   }, [socket, postId]);

@@ -387,7 +387,7 @@ export default function PostPage() {
         <>
           <TravelAlerts placeSlug={post.slug} placeName={post.title.split(':')[0]} />
 
-          <TravelerInsights placeSlug={post.slug} placeName={post.title.split(':')[0]} />
+          <TravelerInsights placeSlug={post.slug} placeName={post.title.split(':')[0]} postId={post._id} />
 
           <LocalPartners placeSlug={post.slug} placeName={post.title.split(':')[0]} />
 
