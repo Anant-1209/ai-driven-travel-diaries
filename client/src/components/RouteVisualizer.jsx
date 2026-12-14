@@ -40,6 +40,11 @@ import {
   FaHotel,
   FaTwitter,
 } from 'react-icons/fa';
+import {
+  calculateBudgetTotals,
+  isValidCustomTravelerCount,
+  MAX_CUSTOM_TRAVELERS,
+} from '../utils/budgetCalculator';
 
 // Fix default Leaflet icon paths in Vite
 delete L.Icon.Default.prototype._getIconUrl;
@@ -520,6 +525,7 @@ export default function RouteVisualizer({ post }) {
 
   // Interactive Budget Calculator State
   const [calcTravelers, setCalcTravelers] = useState(2);
+  const [customTravelerInput, setCustomTravelerInput] = useState('7');
   const [calcDays, setCalcDays] = useState(3);
   const [calcStyle, setCalcStyle] = useState('moderate');
 
@@ -956,16 +962,11 @@ export default function RouteVisualizer({ post }) {
     ? (post.budgetINR?.backpacker || 1400)
     : (post.budgetINR?.moderate || 3200);
 
-  const hotelPerDay = Math.round(dailyBase * 0.45);
-  const foodPerDay = Math.round(dailyBase * 0.25);
-  const localTransitPerDay = Math.round(dailyBase * 0.20);
-  const ticketsMiscPerDay = Math.round(dailyBase * 0.10);
-
-  const totalHotel = hotelPerDay * Math.ceil(calcTravelers / 2) * (calcDays > 1 ? calcDays - 1 : 1);
-  const totalFood = foodPerDay * calcTravelers * calcDays;
-  const totalTransit = localTransitPerDay * calcTravelers * calcDays;
-  const totalTickets = ticketsMiscPerDay * calcTravelers * calcDays;
-  const adjustedTotal = totalHotel + totalFood + totalTransit + totalTickets;
+  const { totalHotel, totalFood, totalTransit, totalTickets, adjustedTotal } = calculateBudgetTotals({
+    dailyBase,
+    travelers: calcTravelers,
+    days: calcDays,
+  });
 
   const handleShareWhatsApp = () => {
     const text = `*Trip Plan & Budget for ${post.title}*
@@ -2163,6 +2164,7 @@ View full itinerary at: ${window.location.href}`;
                 {[1, 2, 3, 4, 5, 6].map((num) => (
                   <button
                     key={num}
+                    type='button'
                     onClick={() => setCalcTravelers(num)}
                     className={`w-9 h-9 rounded-xl font-bold text-xs transition-all ${
                       calcTravelers === num
@@ -2173,7 +2175,48 @@ View full itinerary at: ${window.location.href}`;
                     {num}
                   </button>
                 ))}
+                <button
+                  type='button'
+                  onClick={() => {
+                    const count = calcTravelers > 6 ? calcTravelers : 7;
+                    setCustomTravelerInput(String(count));
+                    setCalcTravelers(count);
+                  }}
+                  aria-pressed={calcTravelers > 6}
+                  className={`px-3 h-9 rounded-xl font-bold text-xs transition-all ${
+                    calcTravelers > 6
+                      ? 'bg-teal-600 text-white shadow-md ring-2 ring-teal-500/30'
+                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-teal-100 dark:hover:bg-slate-600'
+                  }`}
+                >
+                  Custom
+                </button>
               </div>
+              {calcTravelers > 6 && (
+                <div className='mt-3'>
+                  <label htmlFor='custom-traveler-count' className='block text-xs text-slate-600 dark:text-slate-300 mb-1'>
+                    Enter 7–{MAX_CUSTOM_TRAVELERS} travelers
+                  </label>
+                  <input
+                    id='custom-traveler-count'
+                    type='number'
+                    min={7}
+                    max={MAX_CUSTOM_TRAVELERS}
+                    step={1}
+                    value={customTravelerInput}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setCustomTravelerInput(value);
+                      const count = Number(value);
+                      if (isValidCustomTravelerCount(count)) setCalcTravelers(count);
+                    }}
+                    className='w-32 rounded-lg border-slate-300 dark:bg-slate-900 dark:border-slate-600 text-sm'
+                  />
+                  {!isValidCustomTravelerCount(Number(customTravelerInput)) && (
+                    <p className='mt-1 text-xs text-red-600'>Enter a whole number from 7 to {MAX_CUSTOM_TRAVELERS}.</p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
