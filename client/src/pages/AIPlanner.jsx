@@ -2,11 +2,11 @@ import { Button, TextInput, Select, Spinner, Alert } from 'flowbite-react';
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
 import { whatsappUrl } from '../utils/share';
 import { TRAVELER_OPTIONS, PACE_OPTIONS, INTERESTS, formatINR } from '../utils/travelData';
 import { AlertItem } from '../components/TravelAlerts';
 import { FairPriceTable } from '../components/TravelerInsights';
+import MarkdownContent from '../components/MarkdownContent';
 
 const PENDING_PLAN_KEY = 'pendingPlan';
 
@@ -348,7 +348,7 @@ export default function AIPlanner() {
       {itinerary && (
         <div className='mt-8 p-6 bg-slate-50 dark:bg-slate-800 rounded-lg shadow-md'>
           <div className='prose dark:prose-invert max-w-none'>
-            <ReactMarkdown>{itinerary}</ReactMarkdown>
+            <MarkdownContent>{itinerary}</MarkdownContent>
           </div>
           <div className='flex flex-wrap gap-3 mt-6 pt-4 border-t border-slate-200 dark:border-slate-700'>
             <Button gradientDuoTone='tealToLime' onClick={handleSave} disabled={saving}>

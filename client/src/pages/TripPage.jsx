@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Helmet } from 'react-helmet-async';
-import ReactMarkdown from 'react-markdown';
 import { whatsappUrl, tripShareText } from '../utils/share';
 import { TripCountdown, TripChecklist, TripFeedback } from '../components/TripTools';
 import TripExpenses from '../components/TripExpenses';
+import MarkdownContent from '../components/MarkdownContent';
 
 export default function TripPage() {
   const { shareId } = useParams();
@@ -167,7 +167,7 @@ export default function TripPage() {
       )}
 
       <article className='mt-6 p-6 bg-slate-50 dark:bg-slate-800 rounded-2xl shadow-sm prose dark:prose-invert max-w-none'>
-        <ReactMarkdown>{trip.itinerary}</ReactMarkdown>
+        <MarkdownContent>{trip.itinerary}</MarkdownContent>
       </article>
 
       {trip.isOwner && (
