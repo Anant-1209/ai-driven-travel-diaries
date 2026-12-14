@@ -150,6 +150,31 @@ test('search treats regex characters literally', async () => {
   assert.equal(literal.body.posts.length, 1);
 });
 
+test('destination search does not return unrelated guides matching only the word valley', async () => {
+  await Post.create(
+    samplePost({
+      title: 'Spiti Valley: Cold Desert Journey',
+      slug: 'spiti-valley',
+      content: '<p>High-altitude villages and monasteries.</p>',
+    })
+  );
+  await Post.create(
+    samplePost({
+      title: 'Manali: Adventure in the Valley of Gods',
+      slug: 'manali',
+      content: '<p>Solang Valley and mountain adventures.</p>',
+    })
+  );
+
+  const res = await request(app).get('/api/post/getposts').query({ searchTerm: 'Spiti Valley', limit: 50 });
+  assert.equal(res.status, 200);
+  assert.ok(res.body.posts.some((post) => post.slug === 'spiti-valley'));
+  assert.ok(!res.body.posts.some((post) => post.slug === 'manali'));
+
+  const broadSearch = await request(app).get('/api/post/getposts').query({ searchTerm: 'Valley', limit: 50 });
+  assert.ok(broadSearch.body.posts.some((post) => post.slug === 'manali'), 'searching only Valley remains broad');
+});
+
 test('query operators in filters are ignored', async () => {
   await Post.create(samplePost({ slug: 'only-this-one' }));
   const res = await request(app).get('/api/post/getposts?slug[$ne]=only-this-one&limit=50');

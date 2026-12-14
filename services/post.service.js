@@ -62,7 +62,7 @@ const findPosts = async (query) => {
   const CATEGORY_STOPWORDS = new Set([
     'beach', 'beaches', 'fort', 'forts', 'temple', 'temples', 'lake', 'lakes',
     'hill', 'hills', 'city', 'cities', 'place', 'places', 'waterfall', 'waterfalls',
-    'travel', 'tour', 'trip', 'best', 'top', 'guide', 'stay', 'resort'
+    'travel', 'tour', 'trip', 'best', 'top', 'guide', 'stay', 'resort', 'valley', 'valleys'
   ]);
 
   const rawWords = searchTerm ? searchTerm.split(/\s+/).filter((w) => w.length > 1) : [];
