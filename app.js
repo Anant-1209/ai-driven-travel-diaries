@@ -154,9 +154,14 @@ ${staticUrls}
 ${postUrls}
 </urlset>`;
 
-      res.set('Content-Type', 'application/xml');
-      res.send(xml);
-    } catch {
+      logger.info('Sitemap served', {
+        urls: staticPages.length + posts.length,
+        bytes: Buffer.byteLength(xml),
+        userAgent: req.get('user-agent'),
+      });
+      res.status(200).type('application/xml').set('Cache-Control', 'no-store').end(xml);
+    } catch (error) {
+      logger.error('Sitemap generation failed', { error: error.message, stack: error.stack });
       res.status(500).end();
     }
   });

@@ -27,6 +27,19 @@ before(async () => {
 
 after(() => ctx.stop());
 
+test('sitemap always returns the complete XML with HTTP 200', async () => {
+  const res = await request(ctx.app)
+    .get('/sitemap.xml')
+    .set('If-None-Match', '*');
+
+  assert.equal(res.status, 200);
+  assert.match(res.headers['content-type'], /application\/xml/);
+  assert.match(res.headers['cache-control'], /no-store/);
+  assert.equal(res.headers.etag, undefined);
+  assert.match(res.text, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.match(res.text, /<loc>https:\/\/traveldiaries\.live\/post\/srinagar<\/loc>/);
+});
+
 const saveTrip = async (user, overrides) => {
   const res = await request(ctx.app).post('/api/trip').set('Cookie', ctx.cookieFor(user)).send(plan(overrides));
   assert.equal(res.status, 201, JSON.stringify(res.body));
