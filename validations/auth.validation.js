@@ -29,3 +29,16 @@ export const signinSchema = z.object({
     password: z.string().min(1, 'Password is required').max(200),
   }),
 });
+
+export const verifyEmailSchema = z.object({
+  body: z.object({
+    email: z.string().trim().email('Invalid email address').max(254),
+    code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit verification code'),
+  }),
+});
+
+export const resendEmailVerificationSchema = z.object({
+  body: z.object({
+    email: z.string().trim().email('Invalid email address').max(254),
+  }),
+});

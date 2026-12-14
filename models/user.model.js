@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { DEFAULT_PROFILE_PICTURE } from '../utils/avatar.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -18,8 +19,7 @@ const userSchema = new mongoose.Schema(
     },
     profilePicture: {
       type: String,
-      default:
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+      default: DEFAULT_PROFILE_PICTURE,
     },
     isAdmin: {
       type: Boolean,
@@ -29,6 +29,23 @@ const userSchema = new mongoose.Schema(
     emailVerified: {
       type: Boolean,
       default: false,
+    },
+    emailVerificationCodeHash: {
+      type: String,
+      select: false,
+    },
+    emailVerificationExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    emailVerificationSentAt: {
+      type: Date,
+      select: false,
+    },
+    emailVerificationAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
     },
     // Sessions issued before this moment are rejected (password change, account takeover fix).
     passwordChangedAt: {

@@ -10,8 +10,8 @@ const loadUser = async (token) => {
   } catch {
     return null;
   }
-  const user = await User.findById(payload.id).select('isAdmin username passwordChangedAt').lean();
-  if (!user) return null;
+  const user = await User.findById(payload.id).select('isAdmin username passwordChangedAt emailVerified').lean();
+  if (!user || !user.emailVerified) return null;
   if (user.passwordChangedAt && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
     return null;
   }

@@ -11,6 +11,7 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret';
 process.env.FIREBASE_PROJECT_ID = 'travel-diaries-test';
 process.env.CLIENT_URL = 'http://localhost:5173';
+process.env.RESEND_API_KEY = 'test-resend-key';
 delete process.env.GEMINI_API_KEY;
 delete process.env.GROQ_API_KEY;
 delete process.env.XAI_API_KEY;
@@ -19,6 +20,23 @@ let mongo;
 let app;
 let User;
 let Post;
+const sentVerificationEmails = [];
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  if (String(input).startsWith('https://api.resend.com/emails')) {
+    if (String(input) === 'https://api.resend.com/emails') {
+      const payload = JSON.parse(init.body);
+      if (payload.subject === 'Your Travel Diaries verification code') {
+        sentVerificationEmails.push({
+          to: payload.to[0],
+          code: payload.html.match(/font-size:30px[^>]*>(\d{6})<\/p>/)?.[1],
+        });
+      }
+    }
+    return new Response(null, { status: 200 });
+  }
+  return originalFetch(input, init);
+};
 
 const authCookie = (user) =>
   `access_token=${jwt.sign({ id: user._id, isAdmin: user.isAdmin }, process.env.JWT_SECRET)}`;
@@ -28,6 +46,7 @@ const createUser = (overrides = {}) =>
     username: `user${Math.random().toString(36).slice(2, 10)}`,
     email: `${Math.random().toString(36).slice(2, 10)}@example.com`,
     password: 'hashed',
+    emailVerified: true,
     ...overrides,
   });
 
@@ -49,9 +68,16 @@ before(async () => {
 });
 
 after(async () => {
+  globalThis.fetch = originalFetch;
   await mongoose.disconnect();
   await mongo.stop();
 });
+
+const verifyAddress = async (email) => {
+  const sentEmail = [...sentVerificationEmails].reverse().find((item) => item.to === email);
+  assert.ok(sentEmail?.code, 'verification email should contain a 6-digit code');
+  return request(app).post('/api/auth/verify-email').send({ email, code: sentEmail.code });
+};
 
 test('public seed route is removed and cannot wipe posts', async () => {
   await Post.create(samplePost());
@@ -61,20 +87,46 @@ test('public seed route is removed and cannot wipe posts', async () => {
   assert.equal(await Post.countDocuments(), before);
 });
 
-test('first user to sign up does not become admin', async () => {
+test('sign-up requires a valid email code before password sign-in', async () => {
   await User.deleteMany({});
   const res = await request(app)
     .post('/api/auth/signup')
     .send({ username: 'firstuser', email: 'first@example.com', password: 'secret123' });
-  assert.equal(res.status, 200);
+  assert.equal(res.status, 201);
+  assert.equal(res.headers['set-cookie'], undefined);
   const user = await User.findOne({ email: 'first@example.com' });
   assert.equal(user.isAdmin, false);
+  assert.equal(user.emailVerified, false);
+  assert.match(user.profilePicture, /api\.dicebear\.com\/9\.x\/adventurer\/svg\?seed=/);
+  assert.ok(user.profilePicture.includes(String(user._id)));
+
+  const beforeVerification = await request(app)
+    .post('/api/auth/signin')
+    .send({ email: user.email, password: 'secret123' });
+  assert.equal(beforeVerification.status, 403);
+  assert.equal(beforeVerification.headers['set-cookie'], undefined);
+  assert.equal((await request(app).get('/api/user/me').set('Cookie', authCookie(user))).status, 401);
+
+  const sentCode = [...sentVerificationEmails].reverse().find((item) => item.to === user.email)?.code;
+  assert.match(sentCode || '', /^\d{6}$/);
+  const invalidCode = await request(app)
+    .post('/api/auth/verify-email')
+    .send({ email: user.email, code: sentCode === '000000' ? '000001' : '000000' });
+  assert.equal(invalidCode.status, 400);
+  const verified = await verifyAddress(user.email);
+  assert.equal(verified.status, 200);
+  assert.equal((await User.findById(user._id)).emailVerified, true);
+  const afterVerification = await request(app)
+    .post('/api/auth/signin')
+    .send({ email: user.email, password: 'secret123' });
+  assert.equal(afterVerification.status, 200);
 });
 
 test('sign-in does not reveal whether an email exists', async () => {
   await request(app)
     .post('/api/auth/signup')
     .send({ username: 'signinuser', email: 'signin@example.com', password: 'secret123' });
+  assert.equal((await verifyAddress('signin@example.com')).status, 200);
 
   const wrongPassword = await request(app)
     .post('/api/auth/signin')
@@ -103,6 +155,24 @@ test('sign-in sets an httpOnly cookie with an expiring JWT', async () => {
   const token = decodeURIComponent(cookie.split(';')[0].split('=')[1]);
   const payload = jwt.verify(token, process.env.JWT_SECRET);
   assert.ok(payload.exp - payload.iat === 7 * 24 * 60 * 60);
+});
+
+test('sign-in replaces the old shared default avatar with a personal illustrated avatar', async () => {
+  const user = await createUser({
+    email: 'legacy-avatar@example.com',
+    password: await (await import('bcryptjs')).default.hash('secret123', 10),
+    profilePicture:
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
+    emailVerified: true,
+  });
+
+  const res = await request(app)
+    .post('/api/auth/signin')
+    .send({ email: user.email, password: 'secret123' });
+
+  assert.equal(res.status, 200);
+  assert.match(res.body.profilePicture, /api\.dicebear\.com\/9\.x\/adventurer\/svg\?seed=/);
+  assert.ok(res.body.profilePicture.includes(String(user._id)));
 });
 
 test('Google login rejects a bare email and forged tokens', async () => {

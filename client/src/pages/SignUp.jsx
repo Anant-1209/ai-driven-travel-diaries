@@ -30,7 +30,7 @@ export default function SignUp() {
         return setErrorMessage(data.message || 'Something went wrong');
       }
       setLoading(false);
-      navigate('/sign-in');
+      navigate(`/verify-email?email=${encodeURIComponent(formData.email)}`);
     } catch (error) {
       setErrorMessage(error.message);
       setLoading(false);

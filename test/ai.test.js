@@ -39,6 +39,7 @@ const loginCookie = async () => {
     username: `u${Math.random().toString(36).slice(2, 10)}`,
     email: `${Math.random().toString(36).slice(2, 10)}@example.com`,
     password: 'hashed',
+    emailVerified: true,
   });
   return `access_token=${jwt.sign({ id: user._id, isAdmin: false }, process.env.JWT_SECRET)}`;
 };

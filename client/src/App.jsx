@@ -17,6 +17,7 @@ const SignIn = lazy(() => import('./pages/SignIn'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Projects = lazy(() => import('./pages/Projects'));
 const SignUp = lazy(() => import('./pages/SignUp'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
 const CreatePost = lazy(() => import('./pages/CreatePost'));
 const UpdatePost = lazy(() => import('./pages/UpdatePost'));
 const PostPage = lazy(() => import('./pages/PostPage'));
@@ -57,6 +58,7 @@ export default function App() {
           <Route path='/about' element={<About />} />
           <Route path='/sign-in' element={<SignIn />} />
           <Route path='/sign-up' element={<SignUp />} />
+          <Route path='/verify-email' element={<VerifyEmail />} />
           <Route path='/search' element={<Search />} />
           <Route element={<PrivateRoute />}>
             <Route path='/dashboard' element={<Dashboard />} />

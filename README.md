@@ -27,6 +27,7 @@ npm install && npm run seed     # sample destinations (optional)
 npm run dev                     # API on http://localhost:3000
 cd client && npm install && npm run dev   # web app on http://localhost:5173
 ```
+Email/password sign-up also requires a Resend API key and a sender address verified in Resend (`RESEND_API_KEY` and `RESEND_FROM`). New accounts must verify the 6-digit code emailed to them before they can sign in. Google sign-in continues to use Google's verified email claim.
 Or with Docker: `docker compose up --build`.
 
 ## ✅ Tests

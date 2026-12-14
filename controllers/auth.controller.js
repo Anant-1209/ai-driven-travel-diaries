@@ -1,4 +1,11 @@
-import { signupService, signinService, googleAuthService, TOKEN_TTL_SECONDS } from '../services/auth.service.js';
+import {
+  signupService,
+  signinService,
+  googleAuthService,
+  verifyEmailService,
+  resendEmailVerificationService,
+  TOKEN_TTL_SECONDS,
+} from '../services/auth.service.js';
 
 export const authCookieOptions = {
   httpOnly: true,
@@ -8,8 +15,29 @@ export const authCookieOptions = {
 
 export const signup = async (req, res, next) => {
   try {
-    await signupService(req.body);
-    res.json('Signup successful');
+    const { email } = await signupService(req.body);
+    res.status(201).json({ success: true, email, message: 'A verification code has been sent to your email address.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyEmail = async (req, res, next) => {
+  try {
+    const result = await verifyEmailService(req.body);
+    res.json({ success: true, ...result, message: 'Email verified. You can now sign in.' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resendEmailVerification = async (req, res, next) => {
+  try {
+    await resendEmailVerificationService(req.body);
+    res.json({
+      success: true,
+      message: 'If this address needs verification, a code has been sent. Wait one minute before requesting another.',
+    });
   } catch (error) {
     next(error);
   }

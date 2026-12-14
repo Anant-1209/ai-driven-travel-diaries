@@ -16,6 +16,7 @@ export default function SignIn() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.id]: e.target.value.trim() });
   };
@@ -25,6 +26,7 @@ export default function SignIn() {
       return dispatch(signInFailure('Please fill all the fields'));
     }
     try {
+      setVerificationRequired(false);
       dispatch(signInStart());
       const res = await fetch('/api/auth/signin', {
         method: 'POST',
@@ -33,6 +35,7 @@ export default function SignIn() {
       });
       const data = await res.json();
       if (data.success === false) {
+        setVerificationRequired(res.status === 403 && data.message === 'Please verify your email address before signing in.');
         dispatch(signInFailure(data.message));
       }
 
@@ -107,6 +110,19 @@ export default function SignIn() {
             <Alert className='mt-5' color='failure'>
               {errorMessage}
             </Alert>
+          )}
+          {searchParams.get('verified') === '1' && (
+            <Alert className='mt-5' color='success'>
+              Your email is verified. You can now sign in.
+            </Alert>
+          )}
+          {verificationRequired && (
+            <Link
+              to={`/verify-email?email=${encodeURIComponent(formData.email || '')}`}
+              className='mt-3 block text-sm text-blue-600 hover:underline'
+            >
+              Verify your email or request a new code
+            </Link>
           )}
         </div>
       </div>

@@ -78,6 +78,10 @@ test('invalid ids return 400 instead of a server error', async () => {
 test('changing the password signs out other sessions but keeps the current one', async () => {
   const email = `pw-${Date.now()}@example.com`;
   await request(ctx.app).post('/api/auth/signup').send({ username: `pw${Date.now() % 100000}`, email, password: 'first-pass-1' });
+  const verificationCode = [...ctx.sentVerificationEmails].reverse().find((mail) => mail.to === email)?.code;
+  assert.match(verificationCode || '', /^\d{6}$/);
+  const verification = await request(ctx.app).post('/api/auth/verify-email').send({ email, code: verificationCode });
+  assert.equal(verification.status, 200);
   const signin = await request(ctx.app).post('/api/auth/signin').send({ email, password: 'first-pass-1' });
   const oldCookie = signin.headers['set-cookie'][0].split(';')[0];
 
