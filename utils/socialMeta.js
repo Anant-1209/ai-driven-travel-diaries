@@ -20,6 +20,7 @@ const readIndex = (indexFile) => {
 
 export const renderWithMeta = (html, meta) => {
   const tags = [
+    ['name="description"', meta.description],
     ['og:title', meta.title],
     ['og:description', meta.description],
     ['og:image', meta.image],
@@ -27,14 +28,21 @@ export const renderWithMeta = (html, meta) => {
     ['og:type', 'article'],
   ]
     .filter(([, value]) => value)
-    .map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`)
+    .map(([property, value]) =>
+      property.startsWith('name=')
+        ? `<meta ${property} content="${escapeHtml(value)}">`
+        : `<meta property="${property}" content="${escapeHtml(value)}">`
+    )
     .join('');
+  const canonical = meta.url ? `<link rel="canonical" href="${escapeHtml(meta.url)}">` : '';
   // Function replacers: user text containing `$&` or `$'` must not be read as replacement patterns.
-  // Site-wide og: defaults are removed first; crawlers use the first tag they find.
+  // Site-wide defaults are removed first; crawlers use the first tag they find.
   return html
     .replace(/<meta property="og:(title|description|type|url|image)"[^>]*>\s*/g, '')
+    .replace(/<meta name="description"[^>]*>\s*/g, '')
+    .replace(/<link rel="canonical"[^>]*>\s*/g, '')
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(meta.title)}</title>`)
-    .replace('</head>', () => `${tags}<meta name="twitter:card" content="summary_large_image"></head>`);
+    .replace('</head>', () => `${canonical}${tags}<meta name="twitter:card" content="summary_large_image"></head>`);
 };
 
 const findMeta = async ({ shareId, slug }) => {
@@ -67,7 +75,11 @@ export const socialPreview = (indexFile) => async (req, res, next) => {
     const origin = process.env.PUBLIC_URL?.replace(/\/+$/, '') || `${req.protocol}://${req.get('host')}`;
     const image = publicMediaUrl(meta.image);
     res.type('html').send(
-      renderWithMeta(html, { ...meta, image: image?.startsWith('/') ? origin + image : image, url: origin + req.originalUrl })
+      renderWithMeta(html, {
+        ...meta,
+        image: image?.startsWith('/') ? origin + image : image,
+        url: origin + req.path,
+      })
     );
   } catch (error) {
     next(error);

@@ -152,18 +152,42 @@ test("deleting an account removes that user's trips", async () => {
 });
 
 test('link preview tags are escaped', () => {
-  const html = renderWithMeta('<html><head><title>Old</title></head><body></body></html>', {
-    title: '"><script>alert(1)</script>',
-    description: 'Trip',
-    image: 'https://example.com/a.jpg',
-    url: 'https://example.com/trip/abc',
-  });
+  const html = renderWithMeta(
+    '<html><head><title>Old</title><meta name="description" content="Site description"><link rel="canonical" href="https://traveldiaries.live"></head><body></body></html>',
+    {
+      title: '"><script>alert(1)</script>',
+      description: 'Trip',
+      image: 'https://example.com/a.jpg',
+      url: 'https://example.com/trip/abc',
+    }
+  );
   assert.ok(!html.includes('<script>alert(1)</script>'));
   assert.match(html, /<meta property="og:title" content="&quot;&gt;&lt;script&gt;/);
   assert.match(html, /<title>&quot;&gt;&lt;script&gt;/);
+  assert.match(html, /<meta name="description" content="Trip">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/example\.com\/trip\/abc">/);
+  assert.equal(html.match(/<meta name="description"/g).length, 1);
+  assert.equal(html.match(/<link rel="canonical"/g).length, 1);
+  assert.doesNotMatch(html, /content="Site description"|href="https:\/\/traveldiaries\.live"/);
 });
 
 const hasClientBuild = fs.existsSync(path.resolve('client', 'dist', 'index.html'));
+
+test('destination guide pages use their own canonical and crawlable summary', { skip: !hasClientBuild && 'client not built' }, async () => {
+  const post = await Post.create({
+    userId: 'admin',
+    title: 'Spiti Valley: Cold Desert Journey',
+    slug: 'spiti-valley-seo',
+    content: '<p>High-altitude villages and monasteries in Spiti.</p>',
+  });
+
+  const res = await request(ctx.app).get(`/post/${post.slug}?utm_source=test`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /<title>Spiti Valley: Cold Desert Journey \| TravelDiaries\.live<\/title>/);
+  assert.match(res.text, /<meta name="description" content="High-altitude villages and monasteries in Spiti\.">/);
+  assert.match(res.text, /<link rel="canonical" href="http[^"]*\/post\/spiti-valley-seo">/);
+  assert.doesNotMatch(res.text, /rel="canonical"[^>]*utm_source/);
+});
 
 test('shared trip links serve preview tags for WhatsApp', { skip: !hasClientBuild && 'client not built' }, async () => {
   const owner = await ctx.createUser();
