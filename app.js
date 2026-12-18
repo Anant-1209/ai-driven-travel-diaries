@@ -113,7 +113,18 @@ export const createApp = () => {
   app.get('/sitemap.xml', async (req, res) => {
     try {
       const baseUrl = (process.env.PUBLIC_URL || 'https://traveldiaries.live').replace(/\/+$/, '');
-      const posts = await Post.find({}).select('slug updatedAt').lean();
+      let posts = [];
+      if (mongoose.connection.readyState === 1) {
+        try {
+          posts = await Post.find({}).select('slug updatedAt').lean();
+        } catch (error) {
+          logger.warn('Sitemap post URLs unavailable; serving static URLs', {
+            error: error.message,
+          });
+        }
+      } else {
+        logger.warn('MongoDB is not connected; serving static sitemap URLs only');
+      }
 
       const staticPages = [
         { url: '/', changefreq: 'daily', priority: '1.0' },
@@ -159,7 +170,14 @@ ${postUrls}
         bytes: Buffer.byteLength(xml),
         userAgent: req.get('user-agent'),
       });
-      res.status(200).type('application/xml').set('Cache-Control', 'no-store').end(xml);
+      res
+        .status(200)
+        .type('application/xml')
+        .set({
+          'Cache-Control': 'no-store, no-transform',
+          'Content-Length': String(Buffer.byteLength(xml)),
+        })
+        .end(xml);
     } catch (error) {
       logger.error('Sitemap generation failed', { error: error.message, stack: error.stack });
       res.status(500).end();

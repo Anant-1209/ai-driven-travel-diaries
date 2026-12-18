@@ -36,8 +36,26 @@ test('sitemap always returns the complete XML with HTTP 200', async () => {
   assert.match(res.headers['content-type'], /application\/xml/);
   assert.match(res.headers['cache-control'], /no-store/);
   assert.equal(res.headers.etag, undefined);
+  assert.equal(Number(res.headers['content-length']), Buffer.byteLength(res.text));
   assert.match(res.text, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
   assert.match(res.text, /<loc>https:\/\/traveldiaries\.live\/post\/srinagar<\/loc>/);
+});
+
+test('sitemap stays available when post URL lookup fails', async () => {
+  const originalFind = Post.find;
+  Post.find = () => {
+    throw new Error('MongoDB temporarily unavailable');
+  };
+
+  try {
+    const res = await request(ctx.app).get('/sitemap.xml');
+    assert.equal(res.status, 200);
+    assert.match(res.headers['content-type'], /application\/xml/);
+    assert.match(res.text, /<loc>https:\/\/traveldiaries\.live\/<\/loc>/);
+    assert.doesNotMatch(res.text, /\/post\/srinagar/);
+  } finally {
+    Post.find = originalFind;
+  }
 });
 
 const saveTrip = async (user, overrides) => {
