@@ -220,6 +220,49 @@ test('search treats regex characters literally', async () => {
   assert.equal(literal.body.posts.length, 1);
 });
 
+test('destination search ranks exact title matches before newer incidental mentions', async () => {
+  const recentDate = new Date('2026-01-01T00:00:00.000Z');
+  await Post.create(
+    Array.from({ length: 12 }, (_, index) =>
+      samplePost({
+        title: `Recent route ${index}`,
+        slug: `recent-route-${index}-${Math.random().toString(36).slice(2)}`,
+        content: '<p>Pune is mentioned as a transit hub.</p>',
+        updatedAt: recentDate,
+      })
+    )
+  );
+  await Post.create(
+    samplePost({
+      title: 'Pune City Guide',
+      slug: 'pune-city-guide',
+      content: '<p>Explore Pune.</p>',
+      state: 'Maharashtra',
+      updatedAt: new Date('2020-01-01T00:00:00.000Z'),
+    })
+  );
+
+  const res = await request(app)
+    .get('/api/post/getposts')
+    .query({ searchTerm: 'Pune', limit: 1 });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.posts[0].slug, 'pune-city-guide');
+});
+
+test('destination search can load other community diaries from a matched state', async () => {
+  await Post.create([
+    samplePost({ title: 'Gujarat Trip', slug: 'gujarat-trip', state: 'Gujarat' }),
+    samplePost({ title: 'Maharashtra Trip', slug: 'maharashtra-trip', state: 'Maharashtra' }),
+  ]);
+
+  const res = await request(app)
+    .get('/api/post/getposts')
+    .query({ state: 'Gujarat', limit: 50 });
+  assert.equal(res.status, 200);
+  assert.ok(res.body.posts.some((post) => post.slug === 'gujarat-trip'));
+  assert.ok(res.body.posts.every((post) => post.state === 'Gujarat'));
+});
+
 test('destination search does not return unrelated guides matching only the word valley', async () => {
   await Post.create(
     samplePost({

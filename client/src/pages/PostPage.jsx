@@ -146,7 +146,7 @@ export default function PostPage() {
         {post && (
           <>
             {/* Top Breadcrumbs & Back Button Bar */}
-            <div className='w-full max-w-5xl mx-auto flex items-center justify-between py-2 mb-2'>
+            <div className='w-full max-w-5xl mx-auto flex flex-col items-start gap-3 py-2 mb-2 sm:flex-row sm:items-center sm:justify-between'>
               <button
                 onClick={() => {
                   if (window.history.length > 2) {
@@ -162,7 +162,7 @@ export default function PostPage() {
                 <span>Back</span>
               </button>
 
-              <div className='flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400'>
+              <div className='flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400'>
                 <Link to='/' className='hover:text-teal-600 dark:hover:text-teal-400 transition-colors'>
                   Home
                 </Link>

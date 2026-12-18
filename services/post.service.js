@@ -44,10 +44,11 @@ export const getPostsService = async (query) => {
 const findPosts = async (query) => {
   const startIndex = Math.max(parseInt(query.startIndex) || 0, 0);
   const limit = Math.min(Math.max(parseInt(query.limit) || 9, 1), 50);
-  const sortDirection = query.order === 'asc' ? 1 : -1;
+  const sortDirection = (query.order ?? query.sort) === 'asc' ? 1 : -1;
   const userId = asString(query.userId);
   const category = asString(query.category);
   const region = asString(query.region);
+  const state = asString(query.state);
   const slug = asString(query.slug);
   const postId = asString(query.postId);
   const source = asString(query.source);
@@ -70,10 +71,11 @@ const findPosts = async (query) => {
   // If user only searched a single stopword (e.g. "beach"), use it. Otherwise use meaningful words.
   const searchWords = (meaningfulWords.length > 0 ? meaningfulWords : rawWords).slice(0, 8).map(escapeRegex);
 
-  const posts = await Post.find({
+  const candidates = await Post.find({
     ...(userId && { userId }),
     ...(category && { category }),
     ...(region && { region }),
+    ...(state && { state }),
     ...(slug && { slug }),
     ...(postId && { _id: postId }),
     ...(source && { source }),
@@ -100,14 +102,14 @@ const findPosts = async (query) => {
     }),
   })
     .sort({ updatedAt: sortDirection })
-    .skip(startIndex)
-    .limit(limit)
+    .skip(searchTerm ? 0 : startIndex)
+    .limit(searchTerm ? Math.min(startIndex + limit + 90, 200) : limit)
     .lean();
 
   // Relevance ranking when a search term is specified
-  if (searchTerm && posts.length > 1) {
+  if (searchTerm && candidates.length > 1) {
     const termLower = searchTerm.toLowerCase();
-    posts.sort((a, b) => {
+    candidates.sort((a, b) => {
       let scoreA = 0;
       let scoreB = 0;
       const titleA = (a.title || '').toLowerCase();
@@ -131,9 +133,12 @@ const findPosts = async (query) => {
         if (wpB.includes(cleanW)) scoreB += 15;
       }
 
-      return scoreB - scoreA;
+      return scoreB - scoreA || sortDirection * (new Date(a.updatedAt) - new Date(b.updatedAt));
     });
   }
+  const posts = searchTerm
+    ? candidates.slice(startIndex, startIndex + limit)
+    : candidates;
 
   const totalPosts = await Post.estimatedDocumentCount();
   const now = new Date();

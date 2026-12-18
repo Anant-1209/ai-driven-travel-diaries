@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import PostCard from '../components/PostCard';
 import { Spinner, TextInput } from 'flowbite-react';
@@ -45,14 +45,19 @@ export default function Destinations() {
   const [subscribed, setSubscribed] = useState(false);
   const [subLoading, setSubLoading] = useState(false);
   const [subMsg, setSubMsg] = useState(null);
+  const [searchError, setSearchError] = useState('');
+  const resultsRef = useRef(null);
+  const navigate = useNavigate();
   
   const searchTermFromUrl = searchParams.get('searchTerm') || '';
   const activeRegion = searchParams.get('region') || '';
   const activeCategory = searchParams.get('category') || '';
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchPosts = async () => {
       setLoading(true);
+      setSearchError('');
       const urlParams = new URLSearchParams();
       if (activeCategory) urlParams.set('category', activeCategory);
       if (activeRegion) urlParams.set('region', activeRegion);
@@ -61,20 +66,27 @@ export default function Destinations() {
       urlParams.set('t', Date.now()); // Cache buster
 
       const apiUrl = `/api/post/getposts?${urlParams.toString()}`;
-      console.log(`[DEBUG] Fetching from URL: ${apiUrl}`);
-
       try {
-        const res = await fetch(apiUrl);
+        const res = await fetch(apiUrl, { signal: controller.signal });
+        if (!res.ok) throw new Error('Could not load destinations right now.');
         const data = await res.json();
-        console.log('[DEBUG] Received Data:', data);
         setPosts(data.posts || []);
       } catch (err) {
-        console.error('[DEBUG] Fetch Error:', err);
+        if (err.name !== 'AbortError') setSearchError(err.message);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
-      setLoading(false);
     };
     fetchPosts();
+    return () => controller.abort();
   }, [activeCategory, activeRegion, searchTermFromUrl]); 
+
+  useEffect(() => {
+    if (!searchTermFromUrl || loading) return;
+    window.requestAnimationFrame(() => {
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [loading, searchTermFromUrl]);
 
   const handleCategoryChange = (cat) => {
     const newParams = new URLSearchParams(searchParams);
@@ -95,22 +107,22 @@ export default function Destinations() {
     const newParams = new URLSearchParams(searchParams);
     if (term) newParams.set('searchTerm', term);
     else newParams.delete('searchTerm');
-    setSearchParams(newParams);
+    navigate(`/search?${newParams.toString()}`);
   };
 
   return (
     <div className='min-h-screen'>
       {/* Hero Section */}
-      <section className='bg-slate-950 py-20 px-4 relative overflow-hidden'>
+      <section className={`bg-slate-950 ${searchTermFromUrl ? 'py-10 sm:py-12' : 'py-20'} px-4 relative overflow-hidden`}>
         <div className='absolute inset-0 bg-[url("https://www.transparenttextures.com/patterns/carbon-fibre.png")] opacity-10'></div>
         <div className='max-w-7xl mx-auto relative z-10'>
-          <div className='text-center mb-16'>
-            <p className='text-xs font-semibold tracking-[0.4em] uppercase text-teal-400 mb-4'>
+          <div className={`text-center ${searchTermFromUrl ? 'mb-0' : 'mb-16'}`}>
+            {!searchTermFromUrl && <p className='text-xs font-semibold tracking-[0.4em] uppercase text-teal-400 mb-4'>
               The Grand Tour of India
-            </p>
-            <h1 className='text-5xl sm:text-6xl font-black text-white mb-6'>
+            </p>}
+            {!searchTermFromUrl && <h1 className='text-4xl sm:text-6xl font-black text-white mb-6'>
               Find Your <span className='text-transparent bg-clip-text bg-gradient-to-r from-teal-400 to-emerald-400'>Adventure</span>
-            </h1>
+            </h1>}
             
             {/* Main Search Bar */}
             <form onSubmit={handleSearchSubmit} className='max-w-xl mx-auto relative group'>
@@ -129,7 +141,7 @@ export default function Destinations() {
           </div>
 
           {/* Region Cards */}
-          <div className='grid grid-cols-2 lg:grid-cols-4 gap-6'>
+          {!searchTermFromUrl && <div className='grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6'>
             {HERO_DESTINATIONS.map((region) => (
               <div 
                 key={region.name} 
@@ -148,12 +160,12 @@ export default function Destinations() {
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
         </div>
       </section>
 
       {/* Filter Tabs + Posts */}
-      <section className='max-w-7xl mx-auto px-4 py-16'>
+      <section ref={resultsRef} className='max-w-7xl mx-auto px-4 py-10 sm:py-16 scroll-mt-20'>
         {/* Category Tabs */}
         <div className='flex items-center justify-between flex-wrap gap-4 mb-12 border-b border-slate-200 dark:border-slate-800 pb-6'>
           <div className='flex flex-wrap gap-2'>
@@ -182,9 +194,14 @@ export default function Destinations() {
         </div>
 
         {/* Results Info */}
+        {searchError && (
+          <p role='alert' className='mb-6 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'>
+            {searchError}
+          </p>
+        )}
         {(searchTermFromUrl || activeCategory) && !loading && (
           <p className='text-sm text-slate-500 mb-8 italic'>
-            Showing results for: <span className='text-teal-600 font-bold'>"{searchTermFromUrl || activeCategory}"</span>
+            Showing results for: <span className='text-teal-600 font-bold'>{searchTermFromUrl || activeCategory}</span>
           </p>
         )}
 
@@ -198,7 +215,7 @@ export default function Destinations() {
           <div className='text-center py-32 bg-slate-50 dark:bg-slate-900/50 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-800'>
             <div className='text-5xl mb-6'>🏜️</div>
             <p className='text-2xl font-bold text-slate-800 dark:text-white mb-2'>No destinations found</p>
-            <p className='text-slate-500 max-w-md mx-auto'>We haven't shared stories from this area yet. Why not be the first to write one?</p>
+            <p className='text-slate-500 max-w-md mx-auto'>We have not shared stories from this area yet. Why not be the first to write one?</p>
             <Link
               to='/create-post'
               className='mt-8 inline-block px-8 py-3 bg-teal-600 text-white font-bold rounded-full hover:bg-teal-700 transition-all'
@@ -219,7 +236,7 @@ export default function Destinations() {
       <section className='bg-teal-600 py-20 px-4'>
         <div className='max-w-4xl mx-auto text-center'>
           <h2 className='text-3xl sm:text-4xl font-black text-white mb-4 italic'>
-            "The world is a book, and those who do not travel read only one page."
+            &quot;The world is a book, and those who do not travel read only one page.&quot;
           </h2>
           <p className='text-teal-100 text-base sm:text-lg mb-8 font-medium max-w-xl mx-auto leading-relaxed'>
             Get honest, traveler-verified Indian destination guides, real budgets & scenic route plans delivered straight to your inbox. No spam, ever.

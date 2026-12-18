@@ -27,10 +27,8 @@ export default function DashSidebar() {
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
     const tabFromUrl = urlParams.get('tab');
-    if (tabFromUrl) {
-      setTab(tabFromUrl);
-    }
-  }, [location.search]);
+    setTab(tabFromUrl || (currentUser?.isAdmin ? 'dash' : 'profile'));
+  }, [currentUser?.isAdmin, location.search]);
   const handleSignout = async () => {
     try {
       const res = await fetch('/api/user/signout', {

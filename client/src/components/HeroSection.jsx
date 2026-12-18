@@ -23,8 +23,8 @@ export default function HeroSection() {
       />
 
       {/* Content */}
-      <div className='relative z-10 text-center text-white px-4 max-w-4xl mx-auto'>
-        <p className='text-sm sm:text-base tracking-[0.3em] uppercase font-semibold mb-4 opacity-90 animate-fade-in-up text-teal-300'>
+      <div className='relative z-10 w-full min-w-0 text-center text-white px-4 max-w-4xl mx-auto'>
+        <p className='text-xs sm:text-base tracking-[0.12em] sm:tracking-[0.3em] uppercase font-semibold mb-4 opacity-90 animate-fade-in-up text-teal-300'>
           Honest India Travel Guide · Powered by AI
         </p>
         <h1 className='text-4xl sm:text-5xl md:text-7xl font-extrabold leading-tight mb-6 animate-fade-in-up animation-delay-200'>

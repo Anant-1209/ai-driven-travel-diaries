@@ -45,8 +45,8 @@ const SLUG_MAP = {
 };
 
 export default function Header() {
-  const path = useLocation().pathname;
   const location = useLocation();
+  const path = location.pathname;
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { currentUser } = useSelector((state) => state.user);
@@ -69,10 +69,13 @@ export default function Header() {
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
     const searchTermFromUrl = urlParams.get('searchTerm');
-    if (searchTermFromUrl) {
-      setSearchTerm(searchTermFromUrl);
-    }
+    setSearchTerm(searchTermFromUrl || '');
   }, [location.search]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setMobileDestOpen(false);
+  }, [location.pathname, location.search]);
 
   const handleSignout = async () => {
     try {
@@ -80,7 +83,6 @@ export default function Header() {
         method: 'POST',
         credentials: 'include'
       });
-      const data = await res.json();
       if (res.ok) dispatch(signoutSuccess());
     } catch (error) {
       console.log(error.message);
@@ -117,7 +119,7 @@ export default function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className='hidden lg:flex items-center gap-1'>
+          <nav className='hidden xl:flex items-center gap-1'>
             {navLinks.map((link) => (
               <Link
                 key={link.path}
@@ -148,7 +150,7 @@ export default function Header() {
               </Link>
 
               {/* Mega Menu Dropdown */}
-              <div className='mega-menu absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[720px] max-w-[95vw] bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 p-6'>
+              <div className='mega-menu absolute top-full right-0 mt-2 w-[720px] max-w-[95vw] bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 p-6'>
                 <div className='grid grid-cols-2 md:grid-cols-4 gap-6'>
                   {Object.entries(DESTINATIONS_MENU).map(([region, places]) => (
                     <div key={region}>
@@ -286,12 +288,8 @@ export default function Header() {
                   <span className='block text-sm font-semibold'>@{currentUser.username}</span>
                   <span className='block text-xs text-slate-500 truncate'>{currentUser.email}</span>
                 </Dropdown.Header>
-                <Link to='/dashboard?tab=profile'>
-                  <Dropdown.Item>Profile</Dropdown.Item>
-                </Link>
-                <Link to='/dashboard?tab=trips'>
-                  <Dropdown.Item>My Trips</Dropdown.Item>
-                </Link>
+                <Dropdown.Item onClick={() => navigate('/dashboard?tab=profile')}>Profile</Dropdown.Item>
+                <Dropdown.Item onClick={() => navigate('/dashboard?tab=trips')}>My Trips</Dropdown.Item>
                 <Link to='/chat'>
                   <Dropdown.Item>Messages / Chat 💬</Dropdown.Item>
                 </Link>
@@ -310,7 +308,7 @@ export default function Header() {
             {/* Mobile Menu Toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className='lg:hidden p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+              className='xl:hidden p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
               aria-label='Toggle menu'
             >
               {mobileMenuOpen ? <HiX className='h-6 w-6' /> : <HiMenu className='h-6 w-6' />}
@@ -321,7 +319,7 @@ export default function Header() {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className='lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-4 space-y-1'>
+        <div className='xl:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-4 space-y-1'>
           {/* Mobile Search */}
           <form onSubmit={handleSubmit} className='mb-3'>
             <div className='relative'>
