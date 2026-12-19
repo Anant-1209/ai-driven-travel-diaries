@@ -4,7 +4,8 @@ import Post from '../models/post.model.js';
 import Comment from '../models/comment.model.js';
 import { errorHandler } from '../utils/error.js';
 import { escapeRegex } from '../utils/sanitize.js';
-import { checkToxicityService } from './ai.service.js';
+import { checkToxicityService, generateSelectedStopsItineraryService } from './ai.service.js';
+import { getSelectedRouteService } from './places.service.js';
 
 const newShareId = () => crypto.randomBytes(6).toString('base64url');
 
@@ -57,6 +58,81 @@ export const createTripService = async (userId, data) => {
   });
 };
 
+export const createTourPackageService = async (userId, data) => {
+  await ensureTripQuota(userId);
+  const route = await getSelectedRouteService(data.destination, data.stops);
+  const itinerary = await generateSelectedStopsItineraryService({
+    destination: data.destination,
+    days: data.days,
+    budget: data.budget,
+    stops: data.stops,
+    route,
+  });
+  const destination = data.destination.trim();
+
+  return Trip.create({
+    userId,
+    shareId: newShareId(),
+    title: `${data.days} day tour: ${destination}`.slice(0, 120),
+    destination,
+    days: data.days,
+    budget: data.budget,
+    itinerary,
+    isPublic: true,
+    isTourPackage: true,
+    stops: data.stops,
+    routeDistanceKm: route.distanceKm,
+    routeDurationMinutes: route.durationMinutes,
+    checklist: checklistFor(null),
+    placeSlug: await findPlaceSlug(destination),
+  });
+};
+
+export const regenerateTourPackageItineraryService = async (tripId, user) => {
+  const trip = await getOwnedTrip(tripId, user);
+  if (!trip.isTourPackage) {
+    throw errorHandler(400, 'Only community tour packages can refresh their generated itinerary.');
+  }
+
+  trip.itinerary = await generateSelectedStopsItineraryService({
+    destination: trip.destination,
+    days: trip.days,
+    budget: trip.budget,
+    stops: trip.stops,
+    route: {
+      distanceKm: trip.routeDistanceKm,
+      durationMinutes: trip.routeDurationMinutes,
+    },
+  });
+  await trip.save();
+  return { itinerary: trip.itinerary };
+};
+
+export const searchTourPackagesService = async (destination) => {
+  const firstPart = destination.split(',')[0].trim();
+  const expression = `^${escapeRegex(firstPart)}(?:$|[,\\s])`;
+  const packages = await Trip.find({
+    isTourPackage: true,
+    isPublic: true,
+    $or: [
+      { destination: { $regex: expression, $options: 'i' } },
+      { 'stops.name': { $regex: expression, $options: 'i' } },
+    ],
+  })
+    .sort({ createdAt: -1 })
+    .limit(30)
+    .select('shareId title destination days budget stops routeDistanceKm routeDurationMinutes createdAt userId')
+    .populate('userId', 'username')
+    .lean();
+
+  return packages.map((tourPackage) => ({
+    ...tourPackage,
+    creator: tourPackage.userId?.username || 'Travel Diaries traveler',
+    userId: undefined,
+    stops: tourPackage.stops.map(({ name, type }) => ({ name, type })),
+  }));
+};
+
 export const getMyTripsService = (userId) =>
   Trip.find({ userId }).sort({ updatedAt: -1 }).select('-itinerary -expenses').lean();
 
@@ -65,7 +141,8 @@ export const getSharedTripService = async (shareId, viewer) => {
   const ownerId = trip?.userId?._id ? String(trip.userId._id) : null;
   const isOwner = Boolean(viewer && ownerId === viewer.id);
   if (!trip || (!trip.isPublic && !isOwner)) throw errorHandler(404, 'Trip not found');
-  const view = { ...trip, owner: trip.userId, userId: ownerId, isOwner };
+  const guide = trip.placeSlug ? await Post.findOne({ slug: trip.placeSlug }).select('image').lean() : null;
+  const view = { ...trip, owner: trip.userId, userId: ownerId, isOwner, destinationImage: guide?.image || null };
   if (!isOwner) {
     // Travel dates reveal when someone is away from home; keep them, the checklist and money private.
     delete view.startDate;
@@ -244,6 +321,9 @@ export const copyTripService = async (shareId, userId) => {
     itinerary: source.itinerary,
     placeSlug: source.placeSlug,
     copiedFrom: source.shareId,
+    stops: source.stops,
+    routeDistanceKm: source.routeDistanceKm,
+    routeDurationMinutes: source.routeDurationMinutes,
   });
   await Trip.updateOne({ _id: source._id }, { $inc: { copies: 1 } });
   return copy;

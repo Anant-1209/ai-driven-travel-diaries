@@ -3,7 +3,10 @@ import { verifyToken, optionalUser } from '../utils/verifyUser.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createTrip,
+  createTourPackage,
+  regenerateTourPackageItinerary,
   getMyTrips,
+  searchTourPackages,
   getSharedTrip,
   updateTrip,
   deleteTrip,
@@ -13,6 +16,8 @@ import {
 } from '../controllers/trip.controller.js';
 import {
   createTripSchema,
+  createTourPackageSchema,
+  tourPackageSearchSchema,
   updateTripSchema,
   tripIdSchema,
   shareIdSchema,
@@ -31,10 +36,20 @@ import {
   deleteExpenseService,
   priceCheckService,
 } from '../services/expense.service.js';
+import { placesLimiter } from '../middlewares/rateLimiter.js';
 
 const router = express.Router();
 
 router.post('/', verifyToken, validate(createTripSchema), createTrip);
+router.get('/packages', validate(tourPackageSearchSchema), searchTourPackages);
+router.post('/package', verifyToken, placesLimiter, validate(createTourPackageSchema), createTourPackage);
+router.post(
+  '/:id/regenerate-itinerary',
+  verifyToken,
+  placesLimiter,
+  validate(tripIdSchema),
+  regenerateTourPackageItinerary
+);
 router.get('/mine', verifyToken, getMyTrips);
 router.get('/insights', validate(insightsSchema), getPlaceInsights);
 router.get(

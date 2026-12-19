@@ -15,6 +15,11 @@ const REGIONAL_DESTINATIONS = [
           'Saputara',
         ],
       },
+      {
+        aliases: ['dwarka'],
+        nearby: ['Nageshwar Jyotirlinga', 'Bet Dwarka', 'Shivrajpur Beach', 'Porbandar'],
+        circuit: ['Somnath', 'Girnar', 'Rann of Kutch', 'Ahmedabad', 'Statue of Unity', 'Saputara'],
+      },
     ],
     circuit: [
       'Ahmedabad',
@@ -50,10 +55,9 @@ const REGIONAL_DESTINATIONS = [
       },
       {
         aliases: ['mumbai', 'bombay'],
-        nearby: ['Elephanta Caves', 'Alibaug', 'Matheran', 'Lonavala', 'Nashik'],
+        nearby: ['Alibaug', 'Matheran', 'Lonavala'],
         circuit: [
           'Pune',
-          'Lonavala',
           'Mahabaleshwar',
           'Nashik',
           'Chhatrapati Sambhajinagar',
@@ -158,6 +162,7 @@ export function getRegionalDestinationSuggestions(searchTerm, state = '') {
 
   return {
     state: matchedRegion.state,
+    city: matchedCity?.aliases[0] || null,
     nearby: matchedCity?.nearby || [],
     circuit: matchedCity?.circuit || matchedRegion.circuit,
   };

@@ -2,6 +2,7 @@ import { Spinner } from 'flowbite-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { daysUntil } from './TripTools';
+import { tripPath } from '../utils/tripUrl';
 
 const tripStatus = (trip) => {
   if (trip.status === 'completed') return '✓ Completed';
@@ -51,7 +52,7 @@ export default function DashTrips() {
           {trips.map((trip) => (
             <Link
               key={trip._id}
-              to={`/trip/${trip.shareId}`}
+              to={tripPath(trip)}
               className='block p-5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:shadow-lg hover:border-teal-500 transition'
             >
               <div className='flex items-start justify-between gap-2'>

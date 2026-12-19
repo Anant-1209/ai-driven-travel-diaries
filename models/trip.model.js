@@ -68,6 +68,23 @@ const checklistItemSchema = new mongoose.Schema({
   done: { type: Boolean, default: false },
 });
 
+const tourStopSchema = new mongoose.Schema(
+  {
+    placeId: { type: String, required: true, maxlength: 120 },
+    name: { type: String, required: true, maxlength: 120 },
+    address: { type: String, default: '', maxlength: 240 },
+    type: { type: String, default: '', maxlength: 80 },
+    lat: { type: Number, required: true, min: -90, max: 90 },
+    lon: { type: Number, required: true, min: -180, max: 180 },
+    description: { type: String, default: null, maxlength: 1200 },
+    sourceUrl: { type: String, default: null, maxlength: 500 },
+    descriptionSource: { type: String, default: null, maxlength: 40 },
+    imageUrl: { type: String, default: null, maxlength: 1000 },
+    imageSourceUrl: { type: String, default: null, maxlength: 1000 },
+  },
+  { _id: false }
+);
+
 const tripSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -81,6 +98,10 @@ const tripSchema = new mongoose.Schema(
     pace: { type: String, enum: PACES, default: null },
     itinerary: { type: String, required: true, maxlength: 30000 },
     isPublic: { type: Boolean, default: true },
+    isTourPackage: { type: Boolean, default: false, index: true },
+    stops: { type: [tourStopSchema], default: [] },
+    routeDistanceKm: { type: Number, min: 0, max: 10000, default: null },
+    routeDurationMinutes: { type: Number, min: 0, max: 100000, default: null },
     copiedFrom: { type: String, default: null },
     copies: { type: Number, default: 0 },
     startDate: { type: Date, default: null },
@@ -103,6 +124,8 @@ const tripSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+tripSchema.index({ isTourPackage: 1, isPublic: 1, destination: 1 });
 
 const Trip = mongoose.model('Trip', tripSchema);
 

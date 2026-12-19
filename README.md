@@ -10,6 +10,7 @@ Travel Diaries is a professional, AI-powered travel platform inspired by modern 
 - **💸 Group expense splitter**: log who paid what during the trip; it shows who owes whom in the fewest payments and sends the summary on WhatsApp. Your logged costs then help you answer the post-trip price questions.
 - **🤖 WanderBot**: A specialized travel assistant chatbot.
 - **🗺️ Destinations Mega-Menu**: Regional categorization for Indian destinations.
+- **🧭 Community tour packages**: Search diaries first, then reusable public routes that include the destination; select map-listed stops to generate and publish another route.
 - **📰 Editorial Experience**: Premium horizontal scrolls, bento grids, and typography.
 - **🛡️ Secure Community**: JWT-based authentication with Zod validation and toxicity filtering for comments.
 
@@ -28,6 +29,12 @@ npm run dev                     # API on http://localhost:3000
 cd client && npm install && npm run dev   # web app on http://localhost:5173
 ```
 Email/password sign-up also requires a Resend API key and a sender address verified in Resend (`RESEND_API_KEY` and `RESEND_FROM`). New accounts must verify the 6-digit code emailed to them before they can sign in. Google sign-in continues to use Google's verified email claim.
+
+Destination search shows matching community diaries first and saved public tour packages second. Place discovery combines Geoapify results within 50 km with a small Travel Diaries curated must-see baseline for Mumbai, Pune, and Dwarka, then groups places by straight-line distance: destination (up to 25 km), nearby (25–100 km), and wider region (over 100 km). Curated entries provide coverage when map listings are missing; they are recommendations, not verified visitor-count rankings. Geoapify popularity is a ranking signal only. Nearby rail stations are shown separately. Selected stops are enriched with matching Wikipedia summaries and Wikimedia Commons thumbnails when available; image pages link to their creator and license details, and missing source data is not invented. A signed-in traveler can select 2–8 stops and generate a route-backed public package. Geoapify calculates an approximate driving route through those stops where possible; routes with disconnected places are labeled without fabricated driving estimates, and the AI itinerary is constrained to the selected places. Public tour pages use descriptive canonical URLs and are included in the sitemap. Personal trips remain separate from searchable tour packages.
+
+Public blog pages include a sanitized article body in the initial HTML response, so search engines and link readers that do not execute JavaScript can read the post. Interactive rendering continues in the client.
+
+External place discovery uses Geoapify Geocoding, Places, and Routing APIs. Create a Geoapify account and API key, then set `GEOAPIFY_API_KEY` in the API environment; a Google Cloud project is not needed. The feature returns a clear setup message when this key is absent. Never expose this key through a `VITE_` variable. Distances shown on discovery cards are straight-line approximations; the selected package route uses a separate approximate driving estimate. Keep Geoapify and OpenStreetMap attribution visible in the interface.
 Or with Docker: `docker compose up --build`.
 
 ## ✅ Tests

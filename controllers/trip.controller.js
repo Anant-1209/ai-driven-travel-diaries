@@ -1,6 +1,9 @@
 import {
   createTripService,
+  createTourPackageService,
+  regenerateTourPackageItineraryService,
   getMyTripsService,
+  searchTourPackagesService,
   getSharedTripService,
   updateTripService,
   deleteTripService,
@@ -12,6 +15,18 @@ import { asyncHandler as handle } from '../utils/asyncHandler.js';
 
 export const createTrip = handle(async (req, res) => {
   res.status(201).json(await createTripService(req.user.id, req.body));
+});
+
+export const createTourPackage = handle(async (req, res) => {
+  res.status(201).json(await createTourPackageService(req.user.id, req.body));
+});
+
+export const regenerateTourPackageItinerary = handle(async (req, res) => {
+  res.status(200).json(await regenerateTourPackageItineraryService(req.params.id, req.user));
+});
+
+export const searchTourPackages = handle(async (req, res) => {
+  res.status(200).json(await searchTourPackagesService(req.query.destination));
 });
 
 export const getMyTrips = handle(async (req, res) => {

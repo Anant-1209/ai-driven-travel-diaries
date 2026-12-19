@@ -292,12 +292,43 @@ test('server-rendered blog content is sanitized before appearing in the initial 
 
 test('shared trip links serve preview tags for WhatsApp', { skip: !hasClientBuild && 'client not built' }, async () => {
   const owner = await ctx.createUser();
-  const trip = await saveTrip(owner, { title: 'Kashmir with parents' });
+  const trip = await Trip.create({
+    userId: owner._id,
+    shareId: 'kashmir-parent-test',
+    title: 'Kashmir with parents',
+    destination: 'Srinagar',
+    days: 3,
+    budget: 'Moderate',
+    itinerary: '### Day 1: Dal Lake\nShikara ride at sunset.',
+    isPublic: true,
+    isTourPackage: true,
+    stops: [{
+      placeId: 'dal-lake',
+      name: 'Dal Lake',
+      address: 'Srinagar',
+      type: 'Lake',
+      lat: 34.0837,
+      lon: 74.7973,
+      description: 'A lake in Srinagar.',
+      sourceUrl: 'https://en.wikipedia.org/wiki/Dal_Lake',
+      descriptionSource: 'Wikipedia',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/test.jpg',
+      imageSourceUrl: 'https://commons.wikimedia.org/wiki/File:Dal_Lake.jpg',
+    }],
+  });
 
   const res = await request(ctx.app).get(`/trip/${trip.shareId}`);
   assert.equal(res.status, 200);
   assert.match(res.text, /<meta property="og:title" content="Kashmir with parents \| (Travel Diaries|TravelDiaries\.live)">/);
-  assert.match(res.text, /og:description" content="3-day moderate trip plan for Srinagar/);
+  assert.match(res.text, /og:description" content="3-day moderate trip plan for Srinagar, including 1 selected place/);
+  assert.match(res.text, new RegExp(`<link rel="canonical" href="http[^"]*/trip/kashmir-with-parents/${trip.shareId}">`));
+  assert.match(res.text, /<h2>Places in this trip<\/h2>/);
+  assert.match(res.text, /Dal Lake/);
+  assert.match(res.text, /<h2>Day-by-day itinerary<\/h2>/);
+  assert.match(res.text, /https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/test\.jpg/);
+  assert.match(res.text, /https:\/\/commons\.wikimedia\.org\/wiki\/File:Dal_Lake\.jpg/);
+  const sitemap = await request(ctx.app).get('/sitemap.xml');
+  assert.match(sitemap.text, new RegExp(`<loc>https[^<]*/trip/kashmir-with-parents/${trip.shareId}</loc>`));
 
   await Trip.updateOne({ _id: trip._id }, { isPublic: false });
   const privateTrip = await request(ctx.app).get(`/trip/${trip.shareId}`);

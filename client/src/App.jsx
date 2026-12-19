@@ -73,6 +73,7 @@ export default function App() {
           <Route path='/ai-planner' element={<AIPlanner />} />
           <Route path='/plan-reel' element={<PlanReel />} />
           <Route path='/trip/:shareId' element={<TripPage />} />
+          <Route path='/trip/:slug/:shareId' element={<TripPage />} />
           <Route path='/community' element={<Community />} />
           <Route path='/privacy' element={<Privacy />} />
           <Route path='/terms' element={<Terms />} />

@@ -51,6 +51,8 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: GEOAPIFY_API_KEY
+        sync: false
       - key: VITE_FIREBASE_API_KEY
         sync: false
       - key: VITE_FIREBASE_AUTH_DOMAIN

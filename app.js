@@ -19,6 +19,7 @@ import partnerRoutes from './routes/partner.route.js';
 import newsletterRoutes from './routes/newsletter.route.js';
 import advisoryRoutes from './routes/advisory.route.js';
 import contactRoutes from './routes/contact.route.js';
+import placesRoutes from './routes/places.route.js';
 import { apiLimiter } from './middlewares/rateLimiter.js';
 import { globalErrorMiddleware } from './middlewares/error.middleware.js';
 import { errorHandler } from './utils/error.js';
@@ -27,6 +28,8 @@ import { socialPreview } from './utils/socialMeta.js';
 import { serveUploads } from './services/storage.service.js';
 import { logger } from './utils/logger.js';
 import Post from './models/post.model.js';
+import Trip from './models/trip.model.js';
+import { tripPath } from './utils/tripUrl.js';
 
 // Third-party hosts the web app needs: Firebase sign-in, Google Fonts, map tiles and remote images.
 const contentSecurityPolicy = {
@@ -107,6 +110,7 @@ export const createApp = () => {
   app.use('/api/newsletter', newsletterRoutes);
   app.use('/api/advisory', advisoryRoutes);
   app.use('/api/contact', contactRoutes);
+  app.use('/api/places', placesRoutes);
   app.use('/api', (req, res, next) => next(errorHandler(404, 'API route not found')));
 
   // Dynamic sitemap for Google Search Console and web crawlers
@@ -114,6 +118,7 @@ export const createApp = () => {
     try {
       const baseUrl = (process.env.PUBLIC_URL || 'https://traveldiaries.live').replace(/\/+$/, '');
       let posts = [];
+      let tourPackages = [];
       if (mongoose.connection.readyState === 1) {
         try {
           posts = await Post.find({}).select('slug updatedAt').lean();
@@ -122,8 +127,15 @@ export const createApp = () => {
             error: error.message,
           });
         }
+        try {
+          tourPackages = await Trip.find({ isTourPackage: true, isPublic: true })
+            .select('shareId title destination updatedAt')
+            .lean();
+        } catch (error) {
+          logger.warn('Sitemap tour package URLs unavailable', { error: error.message });
+        }
       } else {
-        logger.warn('MongoDB is not connected; serving static sitemap URLs only');
+        logger.warn('MongoDB is not connected; serving static URLs only');
       }
 
       const staticPages = [
@@ -149,6 +161,18 @@ export const createApp = () => {
         )
         .join('\n');
 
+      const tourPackageUrls = tourPackages
+        .filter((trip) => trip?.shareId)
+        .map(
+          (trip) => `  <url>
+    <loc>${baseUrl}${tripPath(trip)}</loc>
+    <lastmod>${trip.updatedAt ? new Date(trip.updatedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>`
+        )
+        .join('\n');
+
       const staticUrls = staticPages
         .map(
           (page) => `  <url>
@@ -163,10 +187,11 @@ export const createApp = () => {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${staticUrls}
 ${postUrls}
+${tourPackageUrls}
 </urlset>`;
 
       logger.info('Sitemap served', {
-        urls: staticPages.length + posts.length,
+        urls: staticPages.length + posts.length + tourPackages.length,
         bytes: Buffer.byteLength(xml),
         userAgent: req.get('user-agent'),
       });
@@ -185,7 +210,10 @@ ${postUrls}
   });
 
   app.use('/uploads', serveUploads());
-  app.get(['/trip/:shareId', '/post/:slug'], socialPreview(path.join(clientDist, 'index.html')));
+  app.get(
+    ['/trip/:shareId', '/trip/:slug/:shareId', '/post/:slug'],
+    socialPreview(path.join(clientDist, 'index.html'))
+  );
   // Vite fingerprints files in /assets, so they can be cached forever; index.html must always be fresh.
   app.use(
     express.static(clientDist, {
@@ -198,6 +226,10 @@ ${postUrls}
       },
     })
   );
+  app.get('/assets/*', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(404).type('text/plain').send('Built asset not found. Reload the page to fetch the latest application.');
+  });
   app.get('*', (req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'));

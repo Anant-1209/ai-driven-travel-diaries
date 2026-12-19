@@ -21,6 +21,60 @@ export const createTripSchema = z.object({
   }),
 });
 
+const tourStop = z.object({
+  placeId: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(2).max(120),
+  address: z.string().trim().max(240).default(''),
+  type: z.string().trim().max(80).default(''),
+  lat: z.number().finite().min(-90).max(90),
+  lon: z.number().finite().min(-180).max(180),
+  description: z.string().trim().max(1200).nullable().default(null),
+  sourceUrl: z
+    .string()
+    .url()
+    .max(500)
+    .refine(
+      (value) => /^https:\/\/([a-z0-9-]+\.)?wikipedia\.org\//i.test(value),
+      'Description links must use Wikipedia'
+    )
+    .nullable()
+    .default(null),
+  descriptionSource: z.enum(['Wikipedia', 'Travel Diaries']).nullable().default(null),
+  imageUrl: z
+    .string()
+    .url()
+    .max(1000)
+    .refine((value) => /^https:\/\/(?:upload|thumb)\.wikimedia\.org\//i.test(value), 'Place images must use Wikimedia')
+    .nullable()
+    .default(null),
+  imageSourceUrl: z
+    .string()
+    .url()
+    .max(1000)
+    .refine((value) => /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(value), 'Image credits must link to Wikimedia Commons')
+    .nullable()
+    .default(null),
+});
+
+export const createTourPackageSchema = z.object({
+  body: z.object({
+    destination: z.string().trim().min(2).max(100),
+    days: z.coerce.number().int().min(1).max(14),
+    budget: z.enum(['Budget', 'Moderate', 'Luxury']),
+    stops: z
+      .array(tourStop)
+      .min(2, 'Select at least two places')
+      .max(8, 'Select up to eight places')
+      .refine((stops) => new Set(stops.map((stop) => stop.placeId)).size === stops.length, 'Choose each place only once'),
+  }),
+});
+
+export const tourPackageSearchSchema = z.object({
+  query: z.object({
+    destination: z.string().trim().min(2).max(100),
+  }),
+});
+
 export const updateTripSchema = z.object({
   params: z.object({ id: objectId }),
   body: z.object({

@@ -288,6 +288,34 @@ test('destination search does not return unrelated guides matching only the word
   assert.ok(broadSearch.body.posts.some((post) => post.slug === 'manali'), 'searching only Valley remains broad');
 });
 
+test('city-scoped destination search excludes diaries that only mention the city in their content', async () => {
+  await Post.create([
+    samplePost({
+      title: 'Aare Ware Beach: Virgin Coastal Haven of Konkan',
+      slug: 'aare-ware-beach',
+      content: '<p>Driving from Mumbai to the Konkan coast.</p>',
+      state: 'Maharashtra',
+    }),
+    samplePost({
+      title: 'Mumbai City Guide',
+      slug: 'mumbai-city-guide',
+      content: '<p>Explore Mumbai.</p>',
+      state: 'Maharashtra',
+    }),
+  ]);
+
+  const citySearch = await request(app)
+    .get('/api/post/getposts')
+    .query({ searchTerm: 'Mumbai', destinationOnly: 'true', limit: 50 });
+  assert.equal(citySearch.status, 200);
+  assert.deepEqual(citySearch.body.posts.map((post) => post.slug), ['mumbai-city-guide']);
+
+  const broadSearch = await request(app)
+    .get('/api/post/getposts')
+    .query({ searchTerm: 'Mumbai', limit: 50 });
+  assert.ok(broadSearch.body.posts.some((post) => post.slug === 'aare-ware-beach'));
+});
+
 test('query operators in filters are ignored', async () => {
   await Post.create(samplePost({ slug: 'only-this-one' }));
   const res = await request(app).get('/api/post/getposts?slug[$ne]=only-this-one&limit=50');

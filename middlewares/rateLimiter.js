@@ -53,6 +53,13 @@ export const discoverLimiter = createLimiter('discover', {
   message: 'You have discovered many new places today. Please try again tomorrow.',
 });
 
+export const placesLimiter = createLimiter('places', {
+  windowMs: 15 * MINUTE,
+  max: 20,
+  message: 'Too many place searches. Please try again in a few minutes.',
+  keyGenerator: (req) => `ip:${ipKeyGenerator(req.ip)}`,
+});
+
 // Keyed by IP only: brute-forcing one account from many cookies must still be throttled.
 export const authLimiter = createLimiter('auth', {
   windowMs: 15 * MINUTE,
@@ -92,4 +99,3 @@ export const newsletterLimiter = createLimiter('newsletter', {
   message: 'Too many attempts. Please try again later.',
   keyGenerator: (req) => ipKeyGenerator(req.ip),
 });
-
