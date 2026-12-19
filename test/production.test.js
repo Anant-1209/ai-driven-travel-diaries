@@ -2,6 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'http';
 import fs from 'fs/promises';
+import { existsSync } from 'fs';
 import path from 'path';
 import request from 'supertest';
 import { io as ioClient } from 'socket.io-client';
@@ -12,6 +13,7 @@ let Post;
 let Comment;
 let Subscriber;
 const createdUploads = [];
+const hasClientBuild = existsSync(path.resolve('client', 'dist', 'index.html'));
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52]);
 
@@ -50,7 +52,9 @@ test('missing fingerprinted assets return 404 instead of the SPA HTML fallback',
   assert.equal(missingAsset.status, 404);
   assert.match(missingAsset.headers['content-type'], /^text\/plain/);
   assert.doesNotMatch(missingAsset.text, /<html/i);
+});
 
+test('trip pages fall back to the client app when its build is available', { skip: !hasClientBuild && 'client not built' }, async () => {
   const tripPage = await request(ctx.app).get('/trip/vuACNkSd');
   assert.equal(tripPage.status, 200);
   assert.match(tripPage.headers['content-type'], /^text\/html/);
