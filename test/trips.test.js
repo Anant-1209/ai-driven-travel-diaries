@@ -209,7 +209,7 @@ test('destination guide pages use their own canonical and crawlable summary', { 
     userId: 'admin',
     title: 'Spiti Valley: Cold Desert Journey',
     slug: 'spiti-valley-seo',
-    content: '<p>High-altitude villages and monasteries in Spiti.</p>',
+    content: '<p>High-altitude villages and <strong>monasteries</strong> in Spiti.</p>',
   });
 
   const res = await request(ctx.app).get(`/post/${post.slug}?utm_source=test`);
@@ -218,6 +218,24 @@ test('destination guide pages use their own canonical and crawlable summary', { 
   assert.match(res.text, /<meta name="description" content="High-altitude villages and monasteries in Spiti\.">/);
   assert.match(res.text, /<link rel="canonical" href="http[^"]*\/post\/spiti-valley-seo">/);
   assert.doesNotMatch(res.text, /rel="canonical"[^>]*utm_source/);
+  assert.match(res.text, /<div id="root"><article><h1>Spiti Valley: Cold Desert Journey<\/h1><p>High-altitude villages and <strong>monasteries<\/strong> in Spiti\.<\/p><\/article><\/div>/);
+});
+
+test('server-rendered blog content is sanitized before appearing in the initial HTML', { skip: !hasClientBuild && 'client not built' }, async () => {
+  const post = await Post.create({
+    userId: 'admin',
+    title: 'Safe HTML Test',
+    slug: 'safe-html-test',
+    content: '<p>Readable <em>travel guide</em></p><script>alert(1)</script><img src=x onerror="alert(2)"><a href="javascript:alert(3)">unsafe link</a>',
+  });
+
+  const res = await request(ctx.app).get(`/post/${post.slug}`);
+  assert.equal(res.status, 200);
+  assert.match(res.text, /<p>Readable <em>travel guide<\/em><\/p>/);
+  assert.match(res.text, /unsafe link/);
+  const articleHtml = res.text.match(/<article>([\s\S]*?)<\/article>/)?.[1];
+  assert.ok(articleHtml, 'the initial HTML includes a crawlable article');
+  assert.doesNotMatch(articleHtml, /<script|onerror=|javascript:|<img/i);
 });
 
 test('shared trip links serve preview tags for WhatsApp', { skip: !hasClientBuild && 'client not built' }, async () => {

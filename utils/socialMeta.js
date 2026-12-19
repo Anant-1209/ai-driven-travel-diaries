@@ -3,8 +3,34 @@ import Trip from '../models/trip.model.js';
 import Post from '../models/post.model.js';
 import { escapeHtml } from './sanitize.js';
 import { publicMediaUrl } from '../services/storage.service.js';
+import sanitizeHtml from 'sanitize-html';
 
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1200';
+const POST_CONTENT_OPTIONS = {
+  allowedTags: [
+    'a',
+    'b',
+    'blockquote',
+    'br',
+    'code',
+    'em',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'i',
+    'li',
+    'ol',
+    'p',
+    'pre',
+    'strong',
+    'u',
+    'ul',
+  ],
+  allowedAttributes: { a: ['href'] },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  allowProtocolRelative: false,
+};
 
 let cachedIndex;
 const readIndex = (indexFile) => {
@@ -35,6 +61,12 @@ export const renderWithMeta = (html, meta) => {
     )
     .join('');
   const canonical = meta.url ? `<link rel="canonical" href="${escapeHtml(meta.url)}">` : '';
+  const article = meta.article && typeof meta.article.content === 'string'
+    ? `<article><h1>${escapeHtml(meta.article.title || '')}</h1>${sanitizeHtml(
+        meta.article.content,
+        POST_CONTENT_OPTIONS
+      )}</article>`
+    : '';
   // Function replacers: user text containing `$&` or `$'` must not be read as replacement patterns.
   // Site-wide defaults are removed first; crawlers use the first tag they find.
   return html
@@ -42,7 +74,8 @@ export const renderWithMeta = (html, meta) => {
     .replace(/<meta name="description"[^>]*>\s*/g, '')
     .replace(/<link rel="canonical"[^>]*>\s*/g, '')
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(meta.title)}</title>`)
-    .replace('</head>', () => `${canonical}${tags}<meta name="twitter:card" content="summary_large_image"></head>`);
+    .replace('</head>', () => `${canonical}${tags}<meta name="twitter:card" content="summary_large_image"></head>`)
+    .replace(/(<div id="root">)\s*(<\/div>)/, (_, open, close) => `${open}${article}${close}`);
 };
 
 const findMeta = async ({ shareId, slug }) => {
@@ -58,10 +91,16 @@ const findMeta = async ({ shareId, slug }) => {
   }
   const post = await Post.findOne({ slug }).select('title content image').lean();
   if (!post) return null;
+  const plainDescription = sanitizeHtml(post.content, POST_CONTENT_OPTIONS)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160);
   return {
     title: `${post.title} | TravelDiaries.live`,
-    description: post.content.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160),
+    description: plainDescription,
     image: post.image,
+    article: { title: post.title, content: post.content },
   };
 };
 
