@@ -218,7 +218,59 @@ test('destination guide pages use their own canonical and crawlable summary', { 
   assert.match(res.text, /<meta name="description" content="High-altitude villages and monasteries in Spiti\.">/);
   assert.match(res.text, /<link rel="canonical" href="http[^"]*\/post\/spiti-valley-seo">/);
   assert.doesNotMatch(res.text, /rel="canonical"[^>]*utm_source/);
-  assert.match(res.text, /<div id="root"><article><h1>Spiti Valley: Cold Desert Journey<\/h1><p>High-altitude villages and <strong>monasteries<\/strong> in Spiti\.<\/p><\/article><\/div>/);
+  assert.match(res.text, /<article><h1>Spiti Valley: Cold Desert Journey<\/h1><div><p>High-altitude villages and <strong>monasteries<\/strong> in Spiti\.<\/p><\/div>/);
+});
+
+test('destination guide initial HTML includes structured travel details and waypoints', { skip: !hasClientBuild && 'client not built' }, async () => {
+  const post = await Post.create({
+    userId: 'admin',
+    title: 'Orchha Travel Guide',
+    slug: 'orchha-structured-seo',
+    content: '<p>A medieval town beside the Betwa River.</p>',
+    state: 'Madhya Pradesh',
+    region: 'Central India',
+    bestSeason: 'October to March',
+    nearestHubs: {
+      airport: 'Gwalior Airport (125 km)',
+      railway: 'Jhansi Junction (16 km)',
+      highway: 'NH-39 from Jhansi',
+    },
+    budgetINR: { backpacker: 1100, moderate: 2800, luxury: 7500 },
+    permits: 'Composite ticket required for the palace complex.',
+    highlights: ['Jahangir Mahal', '<script>alert(1)</script>'],
+    waypoints: [{
+      name: 'Betwa River Chhatris',
+      lat: 25.3421,
+      lng: 78.645,
+      day: 1,
+      description: 'Fourteen stone cenotaphs beside the river.',
+      distanceKm: 2,
+      transport: 'Walk',
+      timing: '9:00 AM to 6:00 PM',
+      entryFee: 'Included in composite ticket',
+      tip: 'Visit at sunset.',
+    }],
+  });
+
+  const res = await request(ctx.app).get(`/post/${post.slug}`);
+  assert.equal(res.status, 200);
+  const articleHtml = res.text.match(/<article>([\s\S]*?)<\/article>/)?.[1];
+  assert.ok(articleHtml, 'the initial HTML includes a crawlable article');
+  for (const detail of [
+    'Madhya Pradesh',
+    'October to March',
+    'Gwalior Airport (125 km)',
+    'Jhansi Junction (16 km)',
+    'INR 2800 per person',
+    'Jahangir Mahal',
+    '&lt;script&gt;alert(1)&lt;/script&gt;',
+    'Betwa River Chhatris',
+    'Fourteen stone cenotaphs beside the river.',
+    'Visit at sunset.',
+  ]) {
+    assert.ok(articleHtml.includes(detail), `initial article HTML contains ${detail}`);
+  }
+  assert.doesNotMatch(articleHtml, /<script|onerror=|javascript:/i);
 });
 
 test('server-rendered blog content is sanitized before appearing in the initial HTML', { skip: !hasClientBuild && 'client not built' }, async () => {

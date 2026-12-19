@@ -32,6 +32,60 @@ const POST_CONTENT_OPTIONS = {
   allowProtocolRelative: false,
 };
 
+const renderGuideArticle = (post) => {
+  const sections = [];
+  const planningDetails = [
+    ['Destination', [post.region, post.state].filter(Boolean).join(', ')],
+    ['Best time to visit', post.bestSeason],
+    ['Permits', post.permits],
+    ['Nearest airport', post.nearestHubs?.airport],
+    ['Nearest railway station', post.nearestHubs?.railway],
+    ['Road access', post.nearestHubs?.highway],
+    ...Object.entries(post.budgetINR || {}).map(([tier, amount]) => [
+      `${tier[0].toUpperCase()}${tier.slice(1)} budget`,
+      Number.isFinite(amount) ? `INR ${amount} per person` : '',
+    ]),
+  ].filter(([, value]) => value);
+
+  if (planningDetails.length) {
+    sections.push(
+      `<section><h2>Travel planning information</h2><dl>${planningDetails
+        .map(([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`)
+        .join('')}</dl></section>`
+    );
+  }
+
+  if (post.highlights?.length) {
+    sections.push(
+      `<section><h2>Top highlights</h2><ul>${post.highlights
+        .map((highlight) => `<li>${escapeHtml(highlight)}</li>`)
+        .join('')}</ul></section>`
+    );
+  }
+
+  if (post.waypoints?.length) {
+    sections.push(
+      `<section><h2>Places to visit</h2><ol>${post.waypoints
+        .map((place) => {
+          const details = [
+            Number.isFinite(place.distanceKm) && `Distance: ${place.distanceKm} km`,
+            place.transport && `Getting there: ${place.transport}`,
+            place.timing && `Timings: ${place.timing}`,
+            place.entryFee && `Entry: ${place.entryFee}`,
+            place.tip && `Tip: ${place.tip}`,
+          ].filter(Boolean);
+          return `<li><h3>${escapeHtml(place.name)}</h3>${place.description ? `<p>${escapeHtml(place.description)}</p>` : ''}${details.length ? `<p>${details.map(escapeHtml).join(' | ')}</p>` : ''}</li>`;
+        })
+        .join('')}</ol></section>`
+    );
+  }
+
+  return `<article><h1>${escapeHtml(post.title || '')}</h1><div>${sanitizeHtml(
+    post.content || '',
+    POST_CONTENT_OPTIONS
+  )}</div>${sections.join('')}</article>`;
+};
+
 let cachedIndex;
 const readIndex = (indexFile) => {
   if (cachedIndex === undefined) {
@@ -61,12 +115,7 @@ export const renderWithMeta = (html, meta) => {
     )
     .join('');
   const canonical = meta.url ? `<link rel="canonical" href="${escapeHtml(meta.url)}">` : '';
-  const article = meta.article && typeof meta.article.content === 'string'
-    ? `<article><h1>${escapeHtml(meta.article.title || '')}</h1>${sanitizeHtml(
-        meta.article.content,
-        POST_CONTENT_OPTIONS
-      )}</article>`
-    : '';
+  const article = meta.article ? renderGuideArticle(meta.article) : '';
   // Function replacers: user text containing `$&` or `$'` must not be read as replacement patterns.
   // Site-wide defaults are removed first; crawlers use the first tag they find.
   return html
@@ -89,7 +138,9 @@ const findMeta = async ({ shareId, slug }) => {
       image: place?.image || DEFAULT_IMAGE,
     };
   }
-  const post = await Post.findOne({ slug }).select('title content image').lean();
+  const post = await Post.findOne({ slug })
+    .select('title content image region state bestSeason nearestHubs budgetINR permits highlights waypoints')
+    .lean();
   if (!post) return null;
   const plainDescription = sanitizeHtml(post.content, POST_CONTENT_OPTIONS)
     .replace(/<[^>]+>/g, ' ')
@@ -100,7 +151,7 @@ const findMeta = async ({ shareId, slug }) => {
     title: `${post.title} | TravelDiaries.live`,
     description: plainDescription,
     image: post.image,
-    article: { title: post.title, content: post.content },
+    article: post,
   };
 };
 
