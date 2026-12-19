@@ -45,6 +45,17 @@ test('health and readiness probes respond without hitting rate limits', async ()
   assert.equal(health.headers['ratelimit-policy'], undefined);
 });
 
+test('missing fingerprinted assets return 404 instead of the SPA HTML fallback', async () => {
+  const missingAsset = await request(ctx.app).get('/assets/TripPage-old-build.js');
+  assert.equal(missingAsset.status, 404);
+  assert.match(missingAsset.headers['content-type'], /^text\/plain/);
+  assert.doesNotMatch(missingAsset.text, /<html/i);
+
+  const tripPage = await request(ctx.app).get('/trip/vuACNkSd');
+  assert.equal(tripPage.status, 200);
+  assert.match(tripPage.headers['content-type'], /^text\/html/);
+});
+
 test('security headers allow remote images and Firebase sign-in but no inline scripts', async () => {
   const res = await request(ctx.app).get('/api/post/getposts');
   const csp = res.headers['content-security-policy'];

@@ -53,6 +53,7 @@ const findPosts = async (query) => {
   const postId = asString(query.postId);
   const source = asString(query.source);
   const isVerifiedParam = asString(query.isVerified);
+  const destinationOnly = asString(query.destinationOnly) === 'true';
   if (postId && !mongoose.isValidObjectId(postId)) {
     return { posts: [], totalPosts: 0, lastMonthPosts: 0 };
   }
@@ -83,22 +84,27 @@ const findPosts = async (query) => {
     ...(isVerifiedParam === 'false' && { isVerified: { $ne: true } }),
     ...(query.hasVideo === 'true' && { videoUrl: { $nin: [null, ''] } }),
     ...(searchPattern && {
-      $or: [
-        { title: { $regex: searchPattern, $options: 'i' } },
-        { slug: { $regex: searchPattern, $options: 'i' } },
-        { content: { $regex: searchPattern, $options: 'i' } },
-        { state: { $regex: searchPattern, $options: 'i' } },
-        { category: { $regex: searchPattern, $options: 'i' } },
-        { highlights: { $elemMatch: { $regex: searchPattern, $options: 'i' } } },
-        { 'waypoints.name': { $regex: searchPattern, $options: 'i' } },
-        { 'waypoints.description': { $regex: searchPattern, $options: 'i' } },
-        ...searchWords.flatMap((word) => [
-          { title: { $regex: word, $options: 'i' } },
-          { slug: { $regex: word, $options: 'i' } },
-          { highlights: { $elemMatch: { $regex: word, $options: 'i' } } },
-          { 'waypoints.name': { $regex: word, $options: 'i' } },
-        ]),
-      ],
+      $or: destinationOnly
+        ? [
+            { title: { $regex: searchPattern, $options: 'i' } },
+            { slug: { $regex: searchPattern, $options: 'i' } },
+          ]
+        : [
+            { title: { $regex: searchPattern, $options: 'i' } },
+            { slug: { $regex: searchPattern, $options: 'i' } },
+            { content: { $regex: searchPattern, $options: 'i' } },
+            { state: { $regex: searchPattern, $options: 'i' } },
+            { category: { $regex: searchPattern, $options: 'i' } },
+            { highlights: { $elemMatch: { $regex: searchPattern, $options: 'i' } } },
+            { 'waypoints.name': { $regex: searchPattern, $options: 'i' } },
+            { 'waypoints.description': { $regex: searchPattern, $options: 'i' } },
+            ...searchWords.flatMap((word) => [
+              { title: { $regex: word, $options: 'i' } },
+              { slug: { $regex: word, $options: 'i' } },
+              { highlights: { $elemMatch: { $regex: word, $options: 'i' } } },
+              { 'waypoints.name': { $regex: word, $options: 'i' } },
+            ]),
+          ],
     }),
   })
     .sort({ updatedAt: sortDirection })
