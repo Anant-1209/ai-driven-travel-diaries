@@ -30,6 +30,8 @@ test('spiritual-first destinations are categorized as spiritual', () => {
   assert.equal(categoriesBySlug.get('amritsar'), 'spiritual');
   assert.equal(categoriesBySlug.get('chitrakoot'), 'spiritual');
   assert.equal(categoriesBySlug.get('tawang'), 'spiritual');
+  assert.equal(categoriesBySlug.get('khajuraho'), 'culture');
+  assert.equal(getDestinationCategory('Omkareshwar', 'culture'), 'spiritual');
   assert.equal(categoriesBySlug.get('agra'), 'historical');
   assert.equal(categoriesBySlug.get('jhansi'), 'historical');
   assert.equal(getDestinationCategory('Bhimashankar Temple', 'nature'), 'spiritual');

@@ -15,6 +15,7 @@ const DESTINATION_CATEGORY_OVERRIDES = {
   kedarnath: 'spiritual',
   madurai: 'spiritual',
   mumbai: 'heritage',
+  omkareshwar: 'spiritual',
   pune: 'historical',
   prayagraj: 'spiritual',
   rameshwaram: 'spiritual',
@@ -36,6 +37,7 @@ const CURATED_CATEGORY_OVERRIDES = {
   chitrakoot: 'spiritual',
   jhansi: 'historical',
   mumbai: 'heritage',
+  omkareshwar: 'spiritual',
   pune: 'historical',
   tawang: 'spiritual',
 };

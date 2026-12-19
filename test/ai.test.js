@@ -199,7 +199,7 @@ test('discover corrects a previously miscategorized AI guide for a known spiritu
   assert.equal((await Post.findById(existing._id).lean()).category, 'spiritual');
 });
 
-test('startup migration corrects saved Bhimashankar guides without changing traveler-authored posts', async () => {
+test('startup migration corrects saved spiritual guides without changing traveler-authored posts', async () => {
   const generatedGuide = await Post.create({
     userId: 'admin',
     title: 'Bhimashankar Existing AI Guide',
@@ -216,6 +216,14 @@ test('startup migration corrects saved Bhimashankar guides without changing trav
     category: 'nature',
     source: 'curated',
   });
+  const omkareshwarGuide = await Post.create({
+    userId: 'admin',
+    title: 'Omkareshwar: Sacred Island of Light',
+    slug: 'omkareshwar',
+    content: '<p>A Jyotirlinga pilgrimage destination.</p>',
+    category: 'culture',
+    source: 'curated',
+  });
   const travelerPost = await Post.create({
     userId: 'traveler',
     title: 'Weekend Diary from Bhimashankar',
@@ -228,9 +236,10 @@ test('startup migration corrects saved Bhimashankar guides without changing trav
   const migration = await migrateDestinationCategories(Post);
 
   assert.equal(migration.generatedGuidesUpdated, 1);
-  assert.equal(migration.curatedGuidesUpdated, 1);
+  assert.equal(migration.curatedGuidesUpdated, 2);
   assert.equal((await Post.findById(generatedGuide._id).lean()).category, 'spiritual');
   assert.equal((await Post.findById(curatedGuide._id).lean()).category, 'spiritual');
+  assert.equal((await Post.findById(omkareshwarGuide._id).lean()).category, 'spiritual');
   assert.equal((await Post.findById(travelerPost._id).lean()).category, 'nature');
 });
 
