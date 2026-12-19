@@ -8,6 +8,7 @@ import User from '../models/user.model.js';
 import { errorHandler } from '../utils/error.js';
 import { logger } from '../utils/logger.js';
 import { escapeRegex, plainTextToHtml } from '../utils/sanitize.js';
+import { getDestinationCategory } from '../utils/destinationCategory.js';
 import { clearPostCache } from './post.service.js';
 import { fetchLandmarkImage } from './imageSearch.service.js';
 
@@ -23,6 +24,31 @@ const cacheSet = (key, value, ttl) => {
 };
 
 const hashKey = (prefix, value) => `${prefix}_${crypto.createHash('sha256').update(value).digest('hex')}`;
+
+const normalizeDestinationName = (value) =>
+  value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+const correctExistingDestinationCategory = async (post, placeName) => {
+  if (!post || post.source !== 'ai') return post;
+
+  const normalizedName = normalizeDestinationName(placeName);
+  const normalizedTitle = normalizeDestinationName(post.title);
+  const normalizedSlug = normalizeDestinationName(post.slug);
+  const isDirectDestination =
+    normalizedTitle === normalizedName ||
+    normalizedTitle.startsWith(`${normalizedName} `) ||
+    normalizedSlug === normalizedName ||
+    normalizedSlug.startsWith(`${normalizedName} `);
+  if (!isDirectDestination) return post;
+
+  const category = getDestinationCategory(placeName, post.category);
+  if (category !== post.category) {
+    post.category = category;
+    await post.save();
+    clearPostCache();
+  }
+  return post;
+};
 
 // Hard cap on provider calls per server per day, so a traffic spike can't run up an unbounded bill.
 const DAILY_AI_LIMIT = Number(process.env.AI_DAILY_LIMIT) || 5000;
@@ -575,16 +601,19 @@ export const discoverPlaceService = async ({ placeName }) => {
   // Coalesce in-flight requests for the same place
   return await coalesce(discoverKey, async () => {
     // 1. Check if destination already exists in MongoDB
-    const existing = await Post.findOne({
+    let existing = await Post.findOne({
       $or: [
         { slug: rawSlug },
         { title: { $regex: new RegExp(`^${namePattern}$`, 'i') } },
         { title: { $regex: new RegExp(`\\b${namePattern}\\b`, 'i') } },
-        { 'waypoints.name': { $regex: new RegExp(`\\b${namePattern}\\b`, 'i') } },
       ],
     });
+    if (!existing) {
+      existing = await Post.findOne({ 'waypoints.name': { $regex: new RegExp(`\\b${namePattern}\\b`, 'i') } });
+    }
 
     if (existing) {
+      await correctExistingDestinationCategory(existing, cleanName);
       return { post: existing, isNew: false };
     }
 
@@ -603,7 +632,8 @@ Return ONLY a valid JSON object matching this schema:
   "isRealPlace": true,
   "title": "${cleanName}: [Catchy 3-5 word subtitle]",
   "content": "A detailed 3-paragraph friendly introduction explaining what makes ${cleanName} special, atmosphere, key attractions, best foods to try, and practical tips for regular families.",
-  "category": "nature" | "heritage" | "adventure" | "culture",
+  "category": "nature" | "heritage" | "historical" | "adventure" | "culture" | "spiritual",
+  Choose "spiritual" when pilgrimage, worship, or sacred sites are the main reason travelers visit (for example Bhimashankar Jyotirlinga, Varanasi, Rishikesh, Dwarka, or Amritsar). Choose "nature" when scenery and outdoor recreation are the main draw, even if a temple is nearby.
   "region": "North India" | "South India" | "West India" | "East India" | "Central India" | "International",
   "state": "Name of State / Province or Country",
   "coordinates": { "lat": 20.5937, "lng": 78.9629 },
@@ -727,7 +757,10 @@ Return ONLY a valid JSON object matching this schema:
     const sanitizedData = sanitizeDignifiedLanguage(data);
     const title = sanitizedData.title.slice(0, 150);
     const sameTitle = await Post.findOne({ title });
-    if (sameTitle) return { post: sameTitle, isNew: false };
+    if (sameTitle) {
+      await correctExistingDestinationCategory(sameTitle, cleanName);
+      return { post: sameTitle, isNew: false };
+    }
 
     // Find author (admin user)
     const adminUser = (await User.findOne({ isAdmin: true })) || (await User.findOne({}));
@@ -755,7 +788,7 @@ Return ONLY a valid JSON object matching this schema:
     const newPost = new Post({
       title,
       content: plainTextToHtml(sanitizedData.content),
-      category: text(sanitizedData.category, 40),
+      category: getDestinationCategory(cleanName, text(sanitizedData.category, 40)),
       region: text(sanitizedData.region, 40),
       state: text(sanitizedData.state, 80),
       coordinates: { lat: sanitizedData.coordinates.lat, lng: sanitizedData.coordinates.lng },

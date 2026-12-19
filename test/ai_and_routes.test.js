@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert';
 import { posts } from '../utils/seedData.js';
+import { getDestinationCategory } from '../utils/destinationCategory.js';
 import { createPostSchema } from '../validations/post.validation.js';
 import { signupSchema } from '../validations/auth.validation.js';
 import { chatAssistantService, summarizeBlogService, getTransitGuideService } from '../services/ai.service.js';
@@ -22,6 +23,21 @@ test('1. Database Seed Data Integrity Check', () => {
     assert.ok(!slugs.has(p.slug), `Duplicate slug detected: ${p.slug}`);
     slugs.add(p.slug);
   });
+});
+
+test('spiritual-first destinations are categorized as spiritual', () => {
+  const categoriesBySlug = new Map(posts.map(({ slug, category }) => [slug, category]));
+  assert.equal(categoriesBySlug.get('amritsar'), 'spiritual');
+  assert.equal(categoriesBySlug.get('chitrakoot'), 'spiritual');
+  assert.equal(categoriesBySlug.get('tawang'), 'spiritual');
+  assert.equal(categoriesBySlug.get('agra'), 'historical');
+  assert.equal(categoriesBySlug.get('jhansi'), 'historical');
+  assert.equal(getDestinationCategory('Bhimashankar Temple', 'nature'), 'spiritual');
+  assert.equal(categoriesBySlug.get('mumbai'), 'heritage');
+  assert.equal(categoriesBySlug.get('bangalore'), 'culture');
+  assert.equal(categoriesBySlug.get('pune'), 'historical');
+  assert.equal(getDestinationCategory('Bengaluru', 'nature'), 'culture');
+  assert.ok(posts.every(({ category }) => ['adventure', 'culture', 'heritage', 'historical', 'nature', 'spiritual'].includes(category)));
 });
 
 test('2. Regional Balance Check (North, South, West, East, Central)', () => {

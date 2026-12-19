@@ -58,7 +58,7 @@ export default function HeroSection() {
 
         {/* Quick Tags */}
         <div className='flex flex-wrap justify-center gap-3 mt-6 animate-fade-in-up animation-delay-600'>
-          {['Adventure', 'Nature', 'Spiritual', 'Historical'].map((tag) => (
+          {['Adventure', 'Nature', 'Spiritual', 'Historical', 'Heritage', 'Culture'].map((tag) => (
             <button
               key={tag}
               onClick={() => navigate(`/search?category=${tag.toLowerCase()}`)}

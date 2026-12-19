@@ -1,5 +1,16 @@
 const REGIONAL_DESTINATIONS = [
   {
+    state: 'Karnataka',
+    cities: [
+      {
+        aliases: ['bengaluru', 'bangalore'],
+        nearby: ['Mysuru', 'Nandi Hills', 'Shivanasamudra Falls', 'Coorg'],
+        circuit: ['Mysuru', 'Coorg', 'Hampi', 'Chikmagalur', 'Gokarna'],
+      },
+    ],
+    circuit: ['Bengaluru', 'Mysuru', 'Coorg', 'Hampi', 'Chikmagalur', 'Gokarna'],
+  },
+  {
     state: 'Gujarat',
     cities: [
       {

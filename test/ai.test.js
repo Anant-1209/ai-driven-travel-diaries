@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import { migrateDestinationCategories } from '../utils/destinationCategory.js';
 
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret';
@@ -153,6 +154,84 @@ test('discover escapes AI HTML, drops bad waypoints and ignores injected fields'
   assert.notEqual(saved.userId, 'attacker');
   assert.ok(saved.image.startsWith('https://'));
   assert.equal(saved.videoUrl, null);
+});
+
+test('discover categorizes Bhimashankar as spiritual even if the AI suggests nature', async () => {
+  fakeGroq(
+    JSON.stringify({
+      title: 'Bhimashankar: Jyotirlinga Pilgrimage',
+      content: 'A sacred Jyotirlinga pilgrimage site in the Western Ghats.',
+      category: 'nature',
+      region: 'West India',
+      state: 'Maharashtra',
+      coordinates: { lat: 19.0728, lng: 73.5357 },
+      waypoints: [{ name: 'Bhimashankar Temple', lat: 19.0728, lng: 73.5357 }],
+    })
+  );
+
+  const res = await request(app)
+    .post('/api/ai/discover')
+    .set('Cookie', await loginCookie())
+    .send({ placeName: 'Bhimashankar' });
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.post.category, 'spiritual');
+});
+
+test('discover corrects a previously miscategorized AI guide for a known spiritual destination', async () => {
+  const existing = await Post.create({
+    userId: 'admin',
+    title: 'Bhimashankar Temple Pilgrimage',
+    slug: 'bhimashankar-temple-existing',
+    content: '<p>A sacred pilgrimage site.</p>',
+    category: 'nature',
+    source: 'ai',
+  });
+
+  const res = await request(app)
+    .post('/api/ai/discover')
+    .set('Cookie', await loginCookie())
+    .send({ placeName: 'Bhimashankar Temple' });
+
+  assert.equal(res.status, 200);
+  assert.equal(res.body.isNew, false);
+  assert.equal(res.body.post.category, 'spiritual');
+  assert.equal((await Post.findById(existing._id).lean()).category, 'spiritual');
+});
+
+test('startup migration corrects saved Bhimashankar guides without changing traveler-authored posts', async () => {
+  const generatedGuide = await Post.create({
+    userId: 'admin',
+    title: 'Bhimashankar Existing AI Guide',
+    slug: 'bhimashankar-existing-ai-guide',
+    content: '<p>A sacred pilgrimage site.</p>',
+    category: 'nature',
+    source: 'ai',
+  });
+  const curatedGuide = await Post.create({
+    userId: 'admin',
+    title: 'Bhimashankar: Misty Hills and Sacred Forests',
+    slug: 'bhimashankar-misty-hills-and-sacred-forests',
+    content: '<p>A destination guide to Bhimashankar Jyotirlinga.</p>',
+    category: 'nature',
+    source: 'curated',
+  });
+  const travelerPost = await Post.create({
+    userId: 'traveler',
+    title: 'Weekend Diary from Bhimashankar',
+    slug: 'weekend-diary-from-bhimashankar',
+    content: '<p>My forest hike.</p>',
+    category: 'nature',
+    source: 'curated',
+  });
+
+  const migration = await migrateDestinationCategories(Post);
+
+  assert.equal(migration.generatedGuidesUpdated, 1);
+  assert.equal(migration.curatedGuidesUpdated, 1);
+  assert.equal((await Post.findById(generatedGuide._id).lean()).category, 'spiritual');
+  assert.equal((await Post.findById(curatedGuide._id).lean()).category, 'spiritual');
+  assert.equal((await Post.findById(travelerPost._id).lean()).category, 'nature');
 });
 
 test('discover treats regex characters in the place name literally', async () => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getCleanPostImage } from './imageHelper.js';
+import { AUTHENTIC_DESTINATION_IMAGES, getCleanPostImage } from './imageHelper.js';
 
 test('uses distinct destination images for Aare Ware and Konkan despite stale post images', () => {
   const aareWareImage = getCleanPostImage({
@@ -27,4 +27,31 @@ test('uses a Lonavala-specific destination image instead of a stale stock image'
   });
 
   assert.match(image, /Lonavala_Hills_seen_from_train/);
+});
+
+test('uses distinct destination images instead of stale database images', () => {
+  const destinations = [
+    ['Pune', 'pune'],
+    ['Mumbai', 'mumbai'],
+    ['Bengaluru (Bangalore)', 'bengaluru'],
+    ['Pondicherry', 'pondicherry'],
+    ['Tawang', 'tawang'],
+    ['Varanasi', 'varanasi'],
+    ['Jaisalmer', 'jaisalmer'],
+    ['Udaipur', 'udaipur'],
+    ['Alleppey', 'alleppey'],
+    ['Cherrapunji', 'cherrapunji'],
+    ['Shimla', 'shimla'],
+  ];
+  const images = destinations.map(([name, key]) => {
+    const image = getCleanPostImage({
+      slug: name.toLowerCase().replaceAll(' ', '-'),
+      title: `${name}: Travel Guide`,
+      image: 'https://example.com/stale-wrong-image.jpg',
+    });
+    assert.equal(image, AUTHENTIC_DESTINATION_IMAGES[key], `${name} should use its mapped image`);
+    return image;
+  });
+
+  assert.equal(new Set(images).size, destinations.length, 'Each destination should have a distinct image');
 });

@@ -6,6 +6,8 @@ import { initSocket } from './socket/socketHandler.js';
 import { logger, flushLogs, lokiEnabled } from './utils/logger.js';
 import { closeRedis } from './utils/redis.js';
 import { storageDriver } from './services/storage.service.js';
+import Post from './models/post.model.js';
+import { migrateDestinationCategories } from './utils/destinationCategory.js';
 
 const REQUIRED_ENV = ['MONGO_URI', 'JWT_SECRET', 'FIREBASE_PROJECT_ID'];
 const missingEnv = REQUIRED_ENV.filter((key) => !process.env[key]);
@@ -36,6 +38,10 @@ const connectWithRetry = async (attempt = 1) => {
       family: 4,
     });
     logger.info('MongoDB is connected successfully');
+    const updatedCategories = await migrateDestinationCategories(Post);
+    if (updatedCategories.curatedGuidesUpdated || updatedCategories.generatedGuidesUpdated) {
+      logger.info('Corrected destination categories', updatedCategories);
+    }
   } catch (err) {
     const delay = Math.min(30000, 1000 * 2 ** attempt);
     logger.error(`MongoDB connection error (attempt ${attempt}): ${err.message}. Retrying in ${delay / 1000}s`);
@@ -83,4 +89,3 @@ process.on('uncaughtException', (err) => {
   logger.error(`Uncaught Exception: ${err.stack}`);
   flushLogs().finally(() => process.exit(1));
 });
-

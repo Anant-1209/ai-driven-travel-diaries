@@ -6,6 +6,7 @@ import PostCard from '../components/PostCard';
 import { HiSparkles, HiLocationMarker, HiArrowRight } from 'react-icons/hi';
 import { getRegionalDestinationSuggestions } from '../data/regionalDestinationSuggestions';
 import { tripPath } from '../utils/tripUrl';
+import { deduplicateDestinationGuides } from '../utils/destinationGuides';
 
 export default function Search() {
   const location = useLocation();
@@ -23,6 +24,7 @@ export default function Search() {
   const [showMore, setShowMore] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [showPlacesExplorer, setShowPlacesExplorer] = useState(false);
 
   // Dynamic AI Place Discovery State
   const [discovering, setDiscovering] = useState(false);
@@ -60,6 +62,7 @@ export default function Search() {
       category: categoryFromUrl,
     }));
     setFiltersOpen(!searchTermFromUrl);
+    setShowPlacesExplorer(false);
     setPlaces([]);
     setNearbyPlaces([]);
     setWiderPlaces([]);
@@ -89,7 +92,7 @@ export default function Search() {
         });
         if (!res.ok) throw new Error('Could not load destination search results.');
         const data = await res.json();
-        const results = data.posts || [];
+        const results = deduplicateDestinationGuides(data.posts || []);
         setPosts(results);
         setShowMore(results.length === 30);
 
@@ -539,7 +542,9 @@ export default function Search() {
               <option value='adventure'>Adventure</option>
               <option value='nature'>Nature & Hills</option>
               <option value='heritage'>Heritage & Forts</option>
-              <option value='culture'>Culture & Spiritual</option>
+              <option value='historical'>Historical</option>
+              <option value='culture'>Culture</option>
+              <option value='spiritual'>Spiritual</option>
               <option value='uncategorized'>Uncategorized</option>
             </Select>
           </div>
@@ -590,7 +595,15 @@ export default function Search() {
           )}
         </div>
 
-        <section className='order-4 mb-7 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-900 dark:bg-sky-950/25 sm:p-6'>
+        <button
+          type='button'
+          aria-expanded={showPlacesExplorer}
+          onClick={() => setShowPlacesExplorer((visible) => !visible)}
+          className='order-4 mb-5 self-start rounded-full border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-800 transition-colors hover:bg-sky-50 dark:border-sky-800 dark:text-sky-200 dark:hover:bg-sky-950/40'
+        >
+          {showPlacesExplorer ? 'Hide nearby places & tour planning' : 'Explore nearby places & tour planning'}
+        </button>
+        {showPlacesExplorer && <section className='order-4 mb-7 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-900 dark:bg-sky-950/25 sm:p-6'>
           <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
             <div>
               <h2 className='text-lg font-bold text-slate-900 dark:text-white'>Explore places beyond our diaries</h2>
@@ -748,7 +761,7 @@ export default function Search() {
               </p>
             </div>
           )}
-        </section>
+        </section>}
 
         {searchError && (
           <p role='alert' className='mb-5 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'>

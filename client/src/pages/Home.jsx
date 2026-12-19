@@ -6,6 +6,7 @@ import TrendingDestinations from '../components/TrendingDestinations';
 import NewsletterSubscribe from '../components/NewsletterSubscribe';
 import PostCard from '../components/PostCard';
 import FeaturedReels from '../components/FeaturedReels';
+import { deduplicateDestinationGuides } from '../utils/destinationGuides';
 
 export default function Home() {
   const [posts, setPosts] = useState([]);
@@ -14,7 +15,7 @@ export default function Home() {
     const fetchPosts = async () => {
       const res = await fetch('/api/post/getposts?limit=12');
       const data = await res.json();
-      setPosts(data.posts);
+      setPosts(deduplicateDestinationGuides(data.posts || []));
     };
     fetchPosts();
   }, []);

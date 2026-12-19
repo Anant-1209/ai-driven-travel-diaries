@@ -51,6 +51,30 @@ const DESTINATION_HIGHLIGHTS = [
     slug: 'goa',
     size: 'small',
   },
+  {
+    title: 'Mumbai',
+    subtitle: 'Gateway to India',
+    image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Mumbai_Bandra-Worli_Sea_Link.jpg/1280px-Mumbai_Bandra-Worli_Sea_Link.jpg',
+    category: 'heritage',
+    slug: 'mumbai',
+    size: 'small',
+  },
+  {
+    title: 'Bengaluru',
+    subtitle: 'Garden City & Culture',
+    image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/UB_City_towers%2C_Bangalore_%282025%29.jpg/1280px-UB_City_towers%2C_Bangalore_%282025%29.jpg',
+    category: 'culture',
+    slug: 'bangalore',
+    size: 'small',
+  },
+  {
+    title: 'Pune',
+    subtitle: 'Forts & Maratha History',
+    image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Pune_West_skyline_-_March_2017.jpg/1280px-Pune_West_skyline_-_March_2017.jpg',
+    category: 'historical',
+    slug: 'pune',
+    size: 'small',
+  },
 ];
 
 export default function TrendingDestinations() {

@@ -33,6 +33,16 @@ test('Mumbai searches provide local and wider Maharashtra trip ideas', () => {
   assert.ok(suggestions.circuit.includes('Ganpatipule'));
 });
 
+test('Bengaluru and Bangalore aliases resolve to Karnataka suggestions', () => {
+  for (const city of ['Bengaluru', 'Bangalore']) {
+    const suggestions = getRegionalDestinationSuggestions(city);
+
+    assert.equal(suggestions.state, 'Karnataka');
+    assert.ok(suggestions.nearby.includes('Mysuru'));
+    assert.ok(suggestions.circuit.includes('Coorg'));
+  }
+});
+
 test('Nainital searches provide nearby lake destinations and a wider Uttarakhand circuit', () => {
   const suggestions = getRegionalDestinationSuggestions('Nainital');
 

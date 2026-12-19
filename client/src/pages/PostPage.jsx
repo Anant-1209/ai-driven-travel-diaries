@@ -133,7 +133,7 @@ export default function PostPage() {
           <meta name="description" content={post.content.replace(/<[^>]+>/g, '').substring(0, 160)} />
           <meta property="og:title" content={post.title} />
           <meta property="og:description" content={post.content.replace(/<[^>]+>/g, '').substring(0, 160)} />
-          <meta property="og:image" content={post.image} />
+          <meta property="og:image" content={getCleanPostImage(post)} />
           <meta property="og:url" content={window.location.href} />
         </Helmet>
       )}

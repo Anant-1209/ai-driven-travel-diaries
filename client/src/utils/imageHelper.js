@@ -11,7 +11,7 @@ export const AUTHENTIC_DESTINATION_IMAGES = {
   munnar: 'https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&q=80&w=1200',
   goa: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&q=80&w=1200',
   manali: 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&q=80&w=1200',
-  shimla: 'https://images.unsplash.com/photo-1621252327771-6c2e39c4d9a2?auto=format&fit=crop&q=80&w=1200',
+  shimla: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Landscape_of_Shimla_%2C_Himachal_Pradesh.jpg/1280px-Landscape_of_Shimla_%2C_Himachal_Pradesh.jpg',
   orchha: 'https://upload.wikimedia.org/wikipedia/commons/f/f4/Orchha_Fort_and_Bridge.jpg',
   orcha: 'https://upload.wikimedia.org/wikipedia/commons/f/f4/Orchha_Fort_and_Bridge.jpg',
   baruasagar: 'https://upload.wikimedia.org/wikipedia/commons/c/cd/Barwa_Sagor_Lake_in_1882.jpg',
@@ -21,15 +21,15 @@ export const AUTHENTIC_DESTINATION_IMAGES = {
   gangtok: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&q=80&w=1200',
   gokarna: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
   coorg: 'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?auto=format&fit=crop&q=80&w=1200',
-  alleppey: 'https://images.unsplash.com/photo-1602216056337-3e989fe7d4af?auto=format&fit=crop&q=80&w=1200',
+  alleppey: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Alappuzha_Boat_Beauty_W.jpg/1280px-Alappuzha_Boat_Beauty_W.jpg',
   hampi: 'https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&q=80&w=1200',
-  udaipur: 'https://images.unsplash.com/photo-1615469038314-998858569502?auto=format&fit=crop&q=80&w=1200',
-  jaisalmer: 'https://images.unsplash.com/photo-1612438214708-f428a707dd49?auto=format&fit=crop&q=80&w=1200',
+  udaipur: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Evening_view%2C_City_Palace%2C_Udaipur.jpg/1280px-Evening_view%2C_City_Palace%2C_Udaipur.jpg',
+  jaisalmer: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Jaisalmer_Fort.jpg/1280px-Jaisalmer_Fort.jpg',
   agra: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&q=80&w=1200',
   amritsar: 'https://images.unsplash.com/photo-1514222134-b57cbb8ce073?auto=format&fit=crop&q=80&w=1200',
   rishikesh: 'https://images.unsplash.com/photo-1598977123118-4e30ba3c4f5b?auto=format&fit=crop&q=80&w=1200',
-  cherrapunji: 'https://images.unsplash.com/photo-1594450125633-40a2335f6067?auto=format&fit=crop&q=80&w=1200',
-  shillong: 'https://images.unsplash.com/photo-1594450125633-40a2335f6067?auto=format&fit=crop&q=80&w=1200',
+  cherrapunji: 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Cherrapunji.jpg',
+  shillong: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Elephant_Falls_II%2C_Shillong.jpg/1280px-Elephant_Falls_II%2C_Shillong.jpg',
   darjeeling: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&q=80&w=1200',
   kokan: 'https://upload.wikimedia.org/wikipedia/commons/e/e0/Golden_Sunset_Over_Coconut_Palms_and_Backwaters_in_Ratnagiri%2C_Maharashtra.jpg',
   konkan: 'https://upload.wikimedia.org/wikipedia/commons/e/e0/Golden_Sunset_Over_Coconut_Palms_and_Backwaters_in_Ratnagiri%2C_Maharashtra.jpg',
@@ -41,6 +41,12 @@ export const AUTHENTIC_DESTINATION_IMAGES = {
   dhanushkodi: 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Final_Dhanush_002.jpg',
   pamban: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Pamban_Bridge_Train_Passing.jpg/1280px-Pamban_Bridge_Train_Passing.jpg',
   varkala: 'https://upload.wikimedia.org/wikipedia/commons/4/49/Varkala_Beach%2C_Varkala%2C_Kerala.jpg',
+  mumbai: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Mumbai_Bandra-Worli_Sea_Link.jpg/1280px-Mumbai_Bandra-Worli_Sea_Link.jpg',
+  pune: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Pune_West_skyline_-_March_2017.jpg/1280px-Pune_West_skyline_-_March_2017.jpg',
+  bangalore: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/UB_City_towers%2C_Bangalore_%282025%29.jpg/1280px-UB_City_towers%2C_Bangalore_%282025%29.jpg',
+  bengaluru: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/UB_City_towers%2C_Bangalore_%282025%29.jpg/1280px-UB_City_towers%2C_Bangalore_%282025%29.jpg',
+  pondicherry: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Pondicherry-Rock_beach_aerial_view.jpg/1280px-Pondicherry-Rock_beach_aerial_view.jpg',
+  tawang: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/TawangMonastery.jpg/1280px-TawangMonastery.jpg',
 };
 
 // Known broken or generic stock URLs to automatically replace
@@ -84,17 +90,13 @@ export function getCleanPostImage(post) {
   if (!post) return CATEGORY_FALLBACKS.default;
 
   const textToMatch = `${post.slug || ''} ${post.title || ''}`.toLowerCase();
-  const placeSpecificImages = new Set(['lonavala', 'kokan', 'konkan', 'aare ware', 'aare ware beach']);
   
   // 1. Try to find an authentic photo match based on destination slug/title
   const imageMatches = Object.entries(AUTHENTIC_DESTINATION_IMAGES)
     .sort(([left], [right]) => right.length - left.length);
   for (const [key, url] of imageMatches) {
     if (textToMatch.includes(key)) {
-      if (placeSpecificImages.has(key) || isInvalidImage(post.image)) {
-        return url;
-      }
-      return post.image;
+      return url;
     }
   }
 
