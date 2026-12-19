@@ -1,7 +1,7 @@
 // Curated, verified, high-resolution authentic photographs for Indian destinations
 export const AUTHENTIC_DESTINATION_IMAGES = {
   jaipur: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&q=80&w=1200',
-  lonavala: 'https://images.unsplash.com/photo-1626301330441-df07153f06da?auto=format&fit=crop&q=80&w=1200',
+  lonavala: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Lonavala_Hills_seen_from_train.jpg/1280px-Lonavala_Hills_seen_from_train.jpg',
   pawna: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
   kutch: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Rann_of_Kutch_-_White_Desert.jpg',
   'rann of kutch': 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Rann_of_Kutch_-_White_Desert.jpg',
@@ -31,10 +31,10 @@ export const AUTHENTIC_DESTINATION_IMAGES = {
   cherrapunji: 'https://images.unsplash.com/photo-1594450125633-40a2335f6067?auto=format&fit=crop&q=80&w=1200',
   shillong: 'https://images.unsplash.com/photo-1594450125633-40a2335f6067?auto=format&fit=crop&q=80&w=1200',
   darjeeling: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&q=80&w=1200',
-  kokan: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
-  konkan: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
-  'aare ware': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
-  'aare ware beach': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=1200',
+  kokan: 'https://upload.wikimedia.org/wikipedia/commons/e/e0/Golden_Sunset_Over_Coconut_Palms_and_Backwaters_in_Ratnagiri%2C_Maharashtra.jpg',
+  konkan: 'https://upload.wikimedia.org/wikipedia/commons/e/e0/Golden_Sunset_Over_Coconut_Palms_and_Backwaters_in_Ratnagiri%2C_Maharashtra.jpg',
+  'aare ware': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aare_Ware_Beach.jpg/1280px-Aare_Ware_Beach.jpg',
+  'aare ware beach': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aare_Ware_Beach.jpg/1280px-Aare_Ware_Beach.jpg',
   hyderabad: 'https://upload.wikimedia.org/wikipedia/commons/7/71/Charminar_Hyderabad_1.jpg',
   rameshwaram: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Ramanathaswamy_temple7.JPG/1280px-Ramanathaswamy_temple7.JPG',
   rameswaram: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Ramanathaswamy_temple7.JPG/1280px-Ramanathaswamy_temple7.JPG',
@@ -84,11 +84,14 @@ export function getCleanPostImage(post) {
   if (!post) return CATEGORY_FALLBACKS.default;
 
   const textToMatch = `${post.slug || ''} ${post.title || ''}`.toLowerCase();
+  const placeSpecificImages = new Set(['lonavala', 'kokan', 'konkan', 'aare ware', 'aare ware beach']);
   
   // 1. Try to find an authentic photo match based on destination slug/title
-  for (const [key, url] of Object.entries(AUTHENTIC_DESTINATION_IMAGES)) {
+  const imageMatches = Object.entries(AUTHENTIC_DESTINATION_IMAGES)
+    .sort(([left], [right]) => right.length - left.length);
+  for (const [key, url] of imageMatches) {
     if (textToMatch.includes(key)) {
-      if (isInvalidImage(post.image)) {
+      if (placeSpecificImages.has(key) || isInvalidImage(post.image)) {
         return url;
       }
       return post.image;
@@ -108,7 +111,9 @@ export function getCleanPostImage(post) {
 export function handleImageFallback(e, category, slug, title) {
   e.currentTarget.onerror = null;
   const textToMatch = `${slug || ''} ${title || ''}`.toLowerCase();
-  for (const [key, url] of Object.entries(AUTHENTIC_DESTINATION_IMAGES)) {
+  const imageMatches = Object.entries(AUTHENTIC_DESTINATION_IMAGES)
+    .sort(([left], [right]) => right.length - left.length);
+  for (const [key, url] of imageMatches) {
     if (textToMatch.includes(key)) {
       e.currentTarget.src = url;
       return;

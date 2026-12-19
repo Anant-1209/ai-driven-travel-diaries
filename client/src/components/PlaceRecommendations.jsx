@@ -43,12 +43,14 @@ const LANDMARK_PHOTOS = {
   'bapu bazaar': 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&q=80&w=800',
 
   // Lonavala
-  'pawna lake': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800',
-  'visapur fort': 'https://images.unsplash.com/photo-1626301330441-df07153f06da?auto=format&fit=crop&q=80&w=800',
-  'lohagad fort': 'https://images.unsplash.com/photo-1626301330441-df07153f06da?auto=format&fit=crop&q=80&w=800',
-  'karla caves': 'https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?auto=format&fit=crop&q=80&w=800',
-  'bhushi dam': 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&q=80&w=800',
-  "lion's point": 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&q=80&w=800',
+  'karla': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Karla_Caves_-_Lonavala.jpg/1280px-Karla_Caves_-_Lonavala.jpg',
+  'bhaja': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Karla_caves.jpg/1280px-Karla_caves.jpg',
+  'bhushi dam': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Lonavala_fall.jpg/1280px-Lonavala_fall.jpg',
+  'tiger point': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Lonavla-tigerpoint.jpg/1280px-Lonavla-tigerpoint.jpg',
+  'lohagad fort': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Lohagad_Fort_near_Lonavala.jpg/1280px-Lohagad_Fort_near_Lonavala.jpg',
+  'pawna lake': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Korigad_from_Lonavla.JPG/1280px-Korigad_from_Lonavla.JPG',
+  'visapur fort': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Lohagad_hills.jpg/1280px-Lohagad_hills.jpg',
+  "lion's point": 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Lonavla_Lions_point.jpg/1280px-Lonavla_Lions_point.jpg',
 
   // Munnar
   'kolukkumalai': 'https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&q=80&w=800',
@@ -80,8 +82,11 @@ const LANDMARK_PHOTOS = {
   'soochipara': 'https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&q=80&w=800',
 
   // Konkan & Aare Ware
-  'aare ware': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800',
-  'aare ware beach': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800',
+  'aare ware cliff-top': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aare_Ware_Beach.jpg/1280px-Aare_Ware_Beach.jpg',
+  'aare secluded beach': 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&q=80&w=800',
+  'ware sunset shore': 'https://upload.wikimedia.org/wikipedia/commons/e/e0/Golden_Sunset_Over_Coconut_Palms_and_Backwaters_in_Ratnagiri%2C_Maharashtra.jpg',
+  'aare ware': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aare_Ware_Beach.jpg/1280px-Aare_Ware_Beach.jpg',
+  'aare ware beach': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Aare_Ware_Beach.jpg/1280px-Aare_Ware_Beach.jpg',
   'malvan beach': 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&q=80&w=800',
   'ganpatipule': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800',
   'sindhudurg fort': 'https://upload.wikimedia.org/wikipedia/commons/3/3a/Sindhudurg_fort.JPG',
@@ -187,7 +192,7 @@ function getCategorySpecificLandmarkPhoto(name, idx = 0) {
   return DEFAULT_LANDMARK_PHOTO;
 }
 
-function getLandmarkImage(name, explicitImage, destinationImage, idx = 0) {
+function getLandmarkImage(name, explicitImage, idx = 0) {
   if (explicitImage && typeof explicitImage === 'string' && explicitImage.trim() !== '') {
     // If explicit image is not the generic backpack stock photo or portrait
     const isBad =
@@ -196,6 +201,7 @@ function getLandmarkImage(name, explicitImage, destinationImage, idx = 0) {
       explicitImage.includes('photo-1524492412937-b28074a5d7da') ||
       explicitImage.includes('photo-1509316975850-ff9c5deb0cd9') ||
       explicitImage.includes('photo-1561361513-2d000a50f0dc') ||
+      explicitImage.includes('photo-1507525428034-b723cf961d3e') ||
       explicitImage.includes('Shiba_Kokan') ||
       explicitImage.includes('Portrait_of_Shiba_Kokan') ||
       explicitImage.includes('Kashmiri_cuisine') ||
@@ -213,18 +219,7 @@ function getLandmarkImage(name, explicitImage, destinationImage, idx = 0) {
     }
   }
 
-  // If destination has its own clean authentic image, use it rather than falling back to North Indian forts
-  if (
-    destinationImage &&
-    typeof destinationImage === 'string' &&
-    destinationImage.trim() !== '' &&
-    !destinationImage.includes('photo-1477587458883-47145ed94245') &&
-    !destinationImage.includes('photo-1561361513-2d000a50f0dc')
-  ) {
-    return destinationImage;
-  }
-
-  // Instead of duplicating destinationImage across all cards, use distinct category-specific landmark photo
+  // Avoid reusing the destination hero for every waypoint card.
   return getCategorySpecificLandmarkPhoto(name, idx) || DEFAULT_LANDMARK_PHOTO;
 }
 
@@ -271,7 +266,6 @@ export default function PlaceRecommendations({ post }) {
 
   const waypoints = post.waypoints || [];
   const highlights = post.highlights || [];
-  const destinationImage = post.image;
   const destinationTitle = (post.title || '').replace(/[:–-].*$/, '').trim();
 
   // Combine waypoints and highlights into structured places
@@ -286,7 +280,7 @@ export default function PlaceRecommendations({ post }) {
       timing: wp.timing || (idx % 2 === 0 ? '9:00 AM – 5:30 PM' : 'Open Daylight Hours'),
       entryFee: wp.entryFee || (idx === 0 ? 'Nominal Entry / Included in Pass' : 'Free Entry'),
       insiderTip: getDistinctInsiderTip(wp.name, wp.tip, idx),
-      image: getLandmarkImage(wp.name, wp.image, destinationImage, idx),
+      image: getLandmarkImage(wp.name, wp.image, idx),
       rating: (4.7 + ((idx % 3) * 0.1)).toFixed(1),
     });
   });
@@ -302,7 +296,7 @@ export default function PlaceRecommendations({ post }) {
         timing: '9:00 AM – 6:00 PM',
         entryFee: 'Standard Entry',
         insiderTip: getDistinctInsiderTip(hl, '', idx),
-        image: getLandmarkImage(hl, '', destinationImage, idx),
+        image: getLandmarkImage(hl, '', idx),
         rating: '4.8',
       });
     });
